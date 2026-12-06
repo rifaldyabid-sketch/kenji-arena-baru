@@ -1,0 +1,29 @@
+<?php
+
+namespace App\Support;
+
+class Fmt
+{
+    /** Contoh: 100000 -> "Rp100.000" */
+    public static function rupiah(int|float $nominal): string
+    {
+        return 'Rp'.number_format($nominal, 0, ',', '.');
+    }
+
+    /** Contoh: 18 -> "18:00" */
+    public static function jam(int $jam): string
+    {
+        return sprintf('%02d:00', $jam);
+    }
+
+    /** Samakan format nomor HP Indonesia (628xxx -> 08xxx, hapus spasi/tanda baca). */
+    public static function normalizePhone(string $value): string
+    {
+        $clean = preg_replace('/[^0-9]/', '', $value) ?? '';
+        if (str_starts_with($clean, '62')) {
+            $clean = '0'.substr($clean, 2);
+        }
+
+        return $clean;
+    }
+}

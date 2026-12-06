@@ -1,0 +1,1316 @@
+/* Tema K3NJI FUTSAL: hitam, kuning, dan biru, diambil dari logo. */
+:root {
+    --bg: #050505;          /* hitam logo */
+    --panel: #101217;
+    --panel-2: #171b24;
+    --line: #272d3a;
+    --hijau: #ffd21f;       /* kuning logo (aksen utama) */
+    --hijau-2: #1e6fe8;     /* biru logo (aksen kedua) */
+    --teks: #f5f7fa;
+    --teks-redup: #9aa3b2;
+    --merah: #ff5c5c;
+    --abu: #5b6676;
+}
+
+body {
+    background-color: #060d1c;
+    background-image:
+        radial-gradient(circle at 10% 15%, rgba(30, 111, 232, .34), transparent 42%),
+        radial-gradient(circle at 90% 35%, rgba(255, 210, 31, .18), transparent 40%),
+        radial-gradient(circle at 25% 75%, rgba(30, 111, 232, .28), transparent 45%),
+        radial-gradient(circle at 80% 90%, rgba(255, 210, 31, .14), transparent 40%),
+        repeating-linear-gradient(135deg, rgba(30, 111, 232, .04) 0 1px, transparent 1px 28px);
+    background-attachment: fixed;
+    color: var(--teks);
+    font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
+    min-height: 100vh;
+}
+
+a { color: var(--hijau); }
+a:hover { color: #fff; }
+
+/* ---------- Promo bar ---------- */
+.promo-bar {
+    background: #0b1f45;    /* biru gelap */
+    color: var(--hijau);
+    font-size: .9rem;
+    padding: .55rem 0;
+    border-bottom: 1px solid #1d4fa3;
+}
+.promo-bar .small span { color: var(--teks-redup); }
+.promo-bar .small span:first-child { color: var(--hijau); }
+
+/* ---------- Navbar ---------- */
+.site-nav {
+    background: #000;
+    border-bottom: 3px solid var(--hijau);
+}
+.site-nav .navbar-brand {
+    display: flex;
+    align-items: center;
+    gap: .75rem;
+    color: var(--teks);
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 1.6rem;
+    letter-spacing: .04em;
+    line-height: 1;
+}
+.brand-logo {
+    width: 56px;
+    height: 56px;
+    border-radius: 50%;
+    object-fit: cover;
+    border: 2px solid var(--hijau);
+    box-shadow: 0 0 0 3px #000, 0 0 0 5px var(--hijau-2);
+    flex-shrink: 0;
+}
+.brand-text { display: flex; flex-direction: column; }
+.brand-text small {
+    font-family: 'Plus Jakarta Sans', sans-serif;
+    font-size: .6rem;
+    color: var(--teks-redup);
+    letter-spacing: .08em;
+    margin-top: 2px;
+}
+.site-nav .brand-name span { color: var(--hijau); }
+.site-nav .nav-link {
+    color: var(--teks);
+    font-weight: 600;
+    padding: .6rem .9rem;
+}
+.site-nav .nav-link:hover,
+.site-nav .nav-link.active { color: var(--hijau); }
+.navbar-toggler { border-color: var(--hijau); }
+.navbar-toggler-icon { filter: invert(1) sepia(1) saturate(4) hue-rotate(5deg); }
+
+.badge-admin {
+    font-size: .75rem;
+    font-weight: 700;
+    color: var(--hijau);
+    border: 1px solid var(--hijau-2);
+    background: #0b1f45;
+    border-radius: 999px;
+    padding: .35rem .8rem;
+}
+.badge-admin.off { color: var(--teks-redup); border-color: var(--line); background: var(--panel); }
+
+.btn-dashboard {
+    background: var(--panel-2);
+    border: 1px solid var(--hijau-2);
+    color: var(--teks);
+    font-weight: 700;
+    border-radius: 12px;
+}
+.btn-dashboard:hover { color: var(--hijau); border-color: var(--hijau); }
+.btn-check:checked + .btn-dashboard {
+    background: rgba(255, 210, 31, .12);
+    border-color: var(--hijau);
+    color: var(--hijau);
+}
+
+.btn-kenji {
+    background: var(--hijau);
+    border: 0;
+    color: #0a0a0a;
+    font-weight: 800;
+    border-radius: 12px;
+    padding: .7rem 1.4rem;
+}
+.btn-kenji:hover { color: #0a0a0a; background: #ffe066; }
+
+/* ---------- Hero ---------- */
+.hero {
+    position: relative;
+    overflow: hidden;
+    padding: 4.75rem 0 4rem;
+    background:
+        radial-gradient(circle at 15% 10%, rgba(30, 111, 232, .22), transparent 45%),
+        radial-gradient(circle at 85% 90%, rgba(255, 210, 31, .10), transparent 40%),
+        repeating-linear-gradient(0deg, transparent 0 39px, rgba(255,255,255,.02) 39px 40px),
+        var(--bg);
+}
+.hero.hero-photo {
+    background-color: var(--bg);
+    background-position: center center;
+    background-size: cover;
+    background-repeat: no-repeat;
+}
+.hero.hero-photo::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(
+        90deg,
+        rgba(5, 5, 5, .88) 0%,
+        rgba(5, 5, 5, .74) 42%,
+        rgba(5, 5, 5, .58) 72%,
+        rgba(5, 5, 5, .56) 100%
+    );
+    pointer-events: none;
+}
+.hero.hero-photo > .container {
+    position: relative;
+    z-index: 1;
+}
+.hero.hero-photo .live-card {
+    background: rgba(16, 18, 23, .90);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+}
+@media (max-width: 991.98px) {
+    .hero {
+        padding: 3.5rem 0 3rem;
+    }
+    .hero.hero-photo {
+        background-position: 60% center;
+    }
+    .hero.hero-photo::before {
+        background: linear-gradient(
+            180deg,
+            rgba(5, 5, 5, .82) 0%,
+            rgba(5, 5, 5, .62) 55%,
+            rgba(5, 5, 5, .72) 100%
+        );
+    }
+}
+@media (max-width: 575.98px) {
+    .hero {
+        padding: 2.75rem 0 2.5rem;
+    }
+    .hero.hero-photo {
+        background-position: center center;
+    }
+}
+.hero-badge {
+    display: inline-block;
+    border: 1px solid var(--hijau);
+    background: rgba(255, 210, 31, .08);
+    color: var(--hijau);
+    font-weight: 700;
+    font-size: .8rem;
+    letter-spacing: .04em;
+    border-radius: 999px;
+    padding: .45rem 1rem;
+}
+.hero h1 {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: clamp(3rem, 7vw, 5.2rem);
+    line-height: .95;
+    margin: 1.2rem 0;
+}
+.hero h1 .gradasi {
+    background: linear-gradient(90deg, var(--hijau), #4ea1ff);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+}
+.hero p.lead { color: var(--teks-redup); max-width: 520px; }
+
+/* ---------- Kartu ---------- */
+.card-kenji {
+    background: linear-gradient(165deg, rgba(16, 33, 70, .86), rgba(8, 14, 28, .92));
+    border: 1px solid rgba(30, 111, 232, .45);
+    border-top: 3px solid var(--hijau-2);
+    border-radius: 18px;
+    box-shadow: 0 12px 30px rgba(4, 10, 24, .5);
+    backdrop-filter: blur(6px);
+    -webkit-backdrop-filter: blur(6px);
+    transition: border-color .2s ease, transform .2s ease;
+}
+.card-kenji:hover {
+    border-color: rgba(255, 210, 31, .55);
+    border-top-color: var(--hijau);
+}
+.live-card { padding: 1.4rem; }
+.live-dot {
+    display: inline-block;
+    width: 10px; height: 10px;
+    border-radius: 50%;
+    background: var(--hijau);
+    box-shadow: 0 0 10px var(--hijau);
+    margin-right: .45rem;
+}
+.live-label {
+    color: var(--hijau);
+    font-weight: 800;
+    letter-spacing: .04em;
+    font-size: .85rem;
+}
+.progress-kenji {
+    height: 12px;
+    background: #050a14;
+    border-radius: 999px;
+    overflow: hidden;
+}
+.progress-kenji > div {
+    height: 100%;
+    background: linear-gradient(90deg, var(--hijau), var(--hijau-2));
+}
+.mini-stat {
+    background: var(--panel-2);
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    padding: .9rem 1rem;
+}
+
+/* ---------- Seksi ---------- */
+.section {
+    padding: 3.5rem 0;
+    border-top: 2px solid rgba(30, 111, 232, .65);
+    background:
+        linear-gradient(135deg, rgba(6, 13, 28, .25) 0%, rgba(11, 31, 69, .14) 55%, rgba(6, 13, 28, .28) 100%),
+        url('../img/bg-kenji.jpg') center / cover no-repeat;
+}
+.section:nth-of-type(even) {
+    border-top-color: rgba(255, 210, 31, .65);
+    background:
+        linear-gradient(135deg, rgba(6, 13, 28, .30) 0%, rgba(16, 36, 78, .18) 50%, rgba(6, 13, 28, .26) 100%),
+        url('../img/bg-kenji.jpg') center / cover no-repeat;
+}
+.section-title {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 2.6rem;
+    letter-spacing: .03em;
+    text-shadow: 0 2px 12px rgba(0, 0, 0, .6);
+}
+.section-title span { color: var(--hijau); }
+
+.lapangan-foto {
+    height: 200px;
+    background:
+        radial-gradient(circle at 82% 22%, rgba(255, 210, 31, .32), transparent 45%),
+        radial-gradient(circle at 18% 80%, rgba(30, 111, 232, .45), transparent 50%),
+        linear-gradient(135deg, #0b2454 0%, #16489e 55%, #081226 100%);
+    border-radius: 14px 14px 0 0;
+    background-size: cover;
+    background-position: center;
+}
+.tag {
+    display: inline-block;
+    background: rgba(30, 111, 232, .16);
+    border: 1px solid rgba(30, 111, 232, .38);
+    color: #dce7ff;
+    border-radius: 999px;
+    font-size: .78rem;
+    padding: .2rem .65rem;
+    margin: 0 .3rem .35rem 0;
+}
+
+/* ---------- Tabel slot jadwal ---------- */
+.table-kenji { --bs-table-bg: transparent; --bs-table-color: var(--teks); --bs-table-border-color: var(--line); }
+.slot {
+    display: inline-block;
+    min-width: 92px;
+    text-align: center;
+    border-radius: 8px;
+    padding: .3rem .5rem;
+    font-size: .8rem;
+    font-weight: 700;
+}
+.slot-tersedia { background: rgba(255, 210, 31, .10); color: var(--hijau); border: 1px solid var(--hijau); }
+.slot-dipesan { background: #2a0d0d; color: var(--merah); border: 1px solid #6a1f1f; }
+.slot-ditutup { background: #1a1d24; color: var(--teks-redup); border: 1px solid var(--line); }
+
+.form-control, .form-select {
+    background: #07090d;
+    border: 1px solid var(--line);
+    color: var(--teks);
+}
+.form-control:focus, .form-select:focus {
+    background: #07090d;
+    color: var(--teks);
+    border-color: var(--hijau);
+    box-shadow: 0 0 0 .2rem rgba(255, 210, 31, .18);
+}
+.form-label { color: var(--teks-redup); font-weight: 600; font-size: .9rem; }
+
+/* ---------- Footer ---------- */
+.site-footer {
+    background: #000;
+    border-top: 3px solid var(--hijau-2);
+    color: var(--teks-redup);
+    padding: 2rem 0;
+    font-size: .9rem;
+}
+
+/* ---------- Halaman Auth (/login & /daftar) ---------- */
+.auth-section {
+    min-height: calc(100vh - 140px);
+    display: flex;
+    align-items: center;
+    padding: 2.5rem 0;
+    border-top: 2px solid rgba(30, 111, 232, .55);
+    background:
+        linear-gradient(105deg, rgba(30, 58, 138, .72) 0%, rgba(5, 5, 5, .86) 48%, rgba(5, 5, 5, .52) 100%),
+        url('../img/bg-kenji.jpg') right center / cover no-repeat;
+}
+.auth-brand {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: .85rem;
+    margin-bottom: 1.5rem;
+}
+.auth-brand-title {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 1.75rem;
+    letter-spacing: .05em;
+    line-height: 1;
+    color: var(--teks);
+}
+.auth-brand-title span { color: #facc15; }
+.auth-brand-sub {
+    font-size: .68rem;
+    letter-spacing: .12em;
+    color: var(--teks-redup);
+    text-transform: uppercase;
+    margin-top: 3px;
+}
+.auth-card {
+    background: rgba(12, 16, 26, .95);
+    border: 1px solid rgba(37, 99, 235, .35);
+    border-top: 3px solid #2563eb;
+    border-radius: 18px;
+    box-shadow: 0 20px 45px rgba(0, 0, 0, .55);
+}
+.auth-card .form-control {
+    background: #0a0c10;
+    border: 1px solid var(--line);
+    color: var(--teks);
+}
+.auth-card .form-control:focus {
+    background: #0a0c10;
+    border-color: #facc15;
+    box-shadow: 0 0 0 .2rem rgba(250, 204, 21, .2);
+}
+.btn-auth-primary {
+    background: #facc15;
+    border: 0;
+    color: #0a0a0a;
+    font-weight: 800;
+    border-radius: 12px;
+    padding: .75rem 1.4rem;
+}
+.btn-auth-primary:hover, .btn-auth-primary:focus {
+    background: #fde047;
+    color: #0a0a0a;
+}
+.btn-eye {
+    background: #0a0c10;
+    border: 1px solid var(--line);
+    border-left: 0;
+    color: var(--teks-redup);
+}
+.btn-eye:hover {
+    color: #facc15;
+    background: #0a0c10;
+}
+
+/* ---------- Layout admin ---------- */
+.admin-body { background: #eef2f8; background-image: none; color: #101418; }
+.admin-body .form-control,
+.admin-body .form-select {
+    background: #fff;
+    border-color: #ced4da;
+    color: #101418;
+}
+.admin-body .form-control:focus,
+.admin-body .form-select:focus {
+    background: #fff;
+    color: #101418;
+    border-color: var(--hijau-2);
+    box-shadow: 0 0 0 .2rem rgba(30, 111, 232, .18);
+}
+.admin-body .form-label { color: #343a40; }
+.admin-body .slot-tersedia { background: #e8f5e9; color: #1b5e20; border-color: #81c784; }
+.admin-body .slot-dipesan { background: #ffebee; color: #b71c1c; border-color: #e57373; }
+.admin-body .slot-ditutup { background: #eceff1; color: #546e7a; border-color: #cfd8dc; }
+.admin-sidebar {
+    background: #000;
+    border-right: 3px solid var(--hijau);
+    min-height: 100vh;
+}
+.admin-sidebar .nav-link { color: #c4cbd6; border-radius: 10px; font-weight: 600; background: transparent; transition: background .15s ease, color .15s ease, box-shadow .15s ease; }
+.admin-sidebar .nav-link:hover { color: #fff; background: #101a2e; box-shadow: 0 0 12px rgba(30, 111, 232, .28); }
+.admin-sidebar .nav-link.active { color: #0a0a0a; background: var(--hijau); }
+.admin-stat {
+    background: #fff;
+    border-radius: 14px;
+    padding: 1.1rem 1.2rem;
+    border-top: 3px solid var(--hijau-2);
+    box-shadow: 0 1px 3px rgba(0,0,0,.06);
+}
+.admin-stat .angka { font-size: 1.6rem; font-weight: 800; }
+.admin-card {
+    background: #fff;
+    border-radius: 14px;
+    padding: 1.25rem;
+    box-shadow: 0 1px 3px rgba(0,0,0,.06);
+}
+.admin-body .btn-success { background: var(--hijau-2); border-color: var(--hijau-2); }
+.admin-body .btn-success:hover { background: #1657c0; border-color: #1657c0; }
+.admin-body .badge.bg-success { background: var(--hijau-2) !important; }
+
+/* ---------- Live Chat Pelanggan <-> Admin (Gaya WhatsApp) ---------- */
+.chat-shell {
+    position: relative;
+    padding: 0;
+    overflow: hidden;
+    border: 1px solid #d1d7db;
+    border-radius: 14px;
+    background: #fff;
+}
+.chat-avatar {
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    background: #0a0a0a;
+    color: var(--hijau);
+    border: 2px solid var(--hijau);
+    font-weight: 800;
+    font-size: .85rem;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+}
+.chat-header {
+    padding: .72rem 1.15rem;
+    background: #f0f2f5;
+    border-bottom: 1px solid #d1d7db;
+}
+.chat-messages-wrap {
+    position: relative;
+    background-color: #efeae2;
+    background-image:
+        radial-gradient(rgba(17, 27, 33, .045) 1px, transparent 1px),
+        radial-gradient(rgba(17, 27, 33, .035) 1px, transparent 1px);
+    background-size: 28px 28px;
+    background-position: 0 0, 14px 14px;
+}
+.chat-messages {
+    height: clamp(380px, 56vh, 560px);
+    overflow-y: auto;
+    padding: 1rem 4%;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+.chat-date-divider {
+    display: flex;
+    justify-content: center;
+    margin: .65rem 0;
+}
+.chat-date-divider span {
+    background: rgba(255, 255, 255, .92);
+    box-shadow: 0 1px .5px rgba(11, 20, 26, .13);
+    color: #54656f;
+    font-size: .74rem;
+    font-weight: 600;
+    padding: .3rem .8rem;
+    border-radius: 8px;
+}
+.chat-row {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    max-width: 72%;
+    margin-top: 2px;
+}
+.chat-row.has-tail { margin-top: 9px; }
+.chat-row.mine {
+    align-self: flex-end;
+    align-items: flex-end;
+}
+.chat-row.theirs {
+    align-self: flex-start;
+    align-items: flex-start;
+}
+.chat-bubble {
+    position: relative;
+    padding: 6px 9px 7px;
+    font-size: .9rem;
+    line-height: 1.42;
+    color: #111b21;
+    min-width: 84px;
+    word-break: break-word;
+    border-radius: 8px;
+    box-shadow: 0 1px .5px rgba(11, 20, 26, .13);
+    display: flow-root;
+}
+.chat-bubble.has-menu { padding-right: 26px; }
+.chat-row.mine .chat-bubble { background: #d9fdd3; }
+.chat-row.theirs .chat-bubble { background: #ffffff; }
+.chat-row.mine.has-tail .chat-bubble { border-top-right-radius: 0; }
+.chat-row.theirs.has-tail .chat-bubble { border-top-left-radius: 0; }
+.chat-row.mine.has-tail .chat-bubble::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    right: -7px;
+    width: 0;
+    height: 0;
+    border-top: 8px solid #d9fdd3;
+    border-right: 8px solid transparent;
+}
+.chat-row.theirs.has-tail .chat-bubble::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: -7px;
+    width: 0;
+    height: 0;
+    border-top: 8px solid #ffffff;
+    border-left: 8px solid transparent;
+}
+.chat-bubble.deleted {
+    background: #f5f6f6 !important;
+    color: #667781 !important;
+    font-style: italic;
+}
+.chat-row.mine.has-tail .chat-bubble.deleted::before,
+.chat-row.theirs.has-tail .chat-bubble.deleted::before {
+    border-top-color: #f5f6f6;
+}
+.chat-sender-in {
+    font-size: .74rem;
+    font-weight: 700;
+    color: #128c7e;
+    margin-bottom: 2px;
+}
+.chat-deleted-inline {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+}
+.chat-bubble-meta {
+    float: right;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    font-size: .68rem;
+    color: #667781;
+    margin: 7px 0 -3px 10px;
+    line-height: 1;
+    user-select: none;
+}
+.chat-tick {
+    display: inline-flex;
+    align-items: center;
+    color: #667781;
+}
+.chat-tick.read { color: #0095ff; }
+.chat-menu-trigger {
+    position: absolute;
+    top: 3px;
+    right: 4px;
+    width: 22px;
+    height: 22px;
+    border: 0;
+    border-radius: 50%;
+    background: transparent;
+    color: #667781;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    opacity: 0;
+    cursor: pointer;
+    transition: opacity .15s ease, background .15s ease;
+    z-index: 3;
+}
+.chat-bubble:hover .chat-menu-trigger,
+.chat-menu-trigger:focus-visible,
+.chat-menu-trigger[aria-expanded="true"] {
+    opacity: 1;
+    background: rgba(17, 27, 33, .06);
+}
+@media (hover: none) {
+    .chat-menu-trigger { opacity: .65; }
+}
+.chat-context-menu {
+    position: absolute;
+    top: 26px;
+    right: 0;
+    min-width: 150px;
+    background: #ffffff;
+    border-radius: 8px;
+    box-shadow: 0 4px 16px rgba(11, 20, 26, .2);
+    padding: 5px 0;
+    z-index: 30;
+    border: 1px solid rgba(11, 20, 26, .08);
+}
+.chat-context-menu.open-up {
+    top: auto;
+    bottom: calc(100% + 4px);
+}
+.chat-context-item {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    width: 100%;
+    padding: 7px 14px;
+    border: 0;
+    background: transparent;
+    text-align: left;
+    font-size: .83rem;
+    color: #3b4a54;
+    cursor: pointer;
+}
+.chat-context-item:hover { background: #f5f6f6; }
+.chat-context-item.danger { color: #dc2626; }
+.chat-edit-form { min-width: 230px; }
+.chat-edit-form textarea {
+    background: #fff !important;
+    color: #111b21 !important;
+    border: 1px solid #d1d7db !important;
+    border-radius: 8px;
+    font-size: .88rem;
+}
+.chat-booking-card {
+    display: block;
+    text-decoration: none;
+    padding: .45rem .65rem;
+    border-radius: 6px;
+    margin-bottom: .35rem;
+    font-size: .79rem;
+    border-left: 4px solid #00a884;
+    background: rgba(11, 20, 26, .05);
+    color: #111b21;
+}
+.chat-booking-card:hover {
+    background: rgba(11, 20, 26, .09);
+    color: #111b21;
+}
+.chat-attachment-img {
+    display: block;
+    max-width: 260px;
+    max-height: 220px;
+    border-radius: 6px;
+    object-fit: cover;
+    margin-bottom: .3rem;
+}
+.chat-attachment-file {
+    display: inline-flex;
+    align-items: center;
+    gap: .4rem;
+    padding: .4rem .7rem;
+    border-radius: 6px;
+    font-size: .8rem;
+    font-weight: 600;
+    text-decoration: none;
+    margin-bottom: .3rem;
+    background: rgba(11, 20, 26, .06);
+    color: #111b21;
+}
+.chat-scroll-btn {
+    position: absolute;
+    right: 1.1rem;
+    bottom: .9rem;
+    z-index: 4;
+    border-radius: 999px;
+    background: #fff;
+    color: #54656f;
+    border: 1px solid #d1d7db;
+    box-shadow: 0 2px 8px rgba(11, 20, 26, .16);
+}
+.chat-composer {
+    padding: .65rem .95rem;
+    background: #f0f2f5;
+    border-top: 1px solid #d1d7db;
+}
+.chat-plus-wrap { position: relative; }
+.chat-plus-btn {
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    border: 0;
+    background: transparent;
+    color: #54656f;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    flex-shrink: 0;
+    transition: background .15s ease, transform .15s ease;
+}
+.chat-plus-btn:hover,
+.chat-plus-btn[aria-expanded="true"] {
+    background: #dfe4e8;
+    color: #111b21;
+}
+.chat-plus-menu {
+    position: absolute;
+    bottom: calc(100% + 8px);
+    left: 0;
+    min-width: 210px;
+    background: #fff;
+    border-radius: 12px;
+    box-shadow: 0 4px 18px rgba(11, 20, 26, .2);
+    padding: 6px 0;
+    z-index: 35;
+    border: 1px solid rgba(11, 20, 26, .08);
+}
+.chat-input-pill {
+    background: #fff !important;
+    border: 0 !important;
+    border-radius: 22px !important;
+    padding: .55rem 1rem !important;
+    font-size: .92rem;
+    color: #111b21 !important;
+    box-shadow: 0 1px 1px rgba(11, 20, 26, .06) !important;
+    resize: none;
+    max-height: 120px;
+}
+.chat-input-pill:focus { box-shadow: 0 1px 2px rgba(11, 20, 26, .12) !important; }
+.chat-send-circle {
+    width: 42px;
+    height: 42px;
+    border-radius: 50%;
+    border: 0;
+    background: #00a884;
+    color: #fff;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    cursor: pointer;
+    transition: background .15s ease, transform .1s ease;
+}
+.chat-send-circle:hover { background: #008f6f; }
+.chat-send-circle:disabled { opacity: .6; cursor: not-allowed; }
+.chat-modal-backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgba(11, 20, 26, .45);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 1080;
+    padding: 1rem;
+}
+.chat-modal-card {
+    background: #fff;
+    border-radius: 14px;
+    max-width: 380px;
+    width: 100%;
+    padding: 1.25rem;
+    box-shadow: 0 10px 32px rgba(11, 20, 26, .25);
+}
+.chat-thread-list {
+    max-height: 600px;
+    overflow-y: auto;
+    background: #fff;
+}
+.chat-thread-item {
+    display: flex;
+    gap: .75rem;
+    padding: .75rem 1rem;
+    border-bottom: 1px solid #f0f2f5;
+    text-decoration: none;
+    color: #111b21;
+    transition: background .15s ease;
+}
+.chat-thread-item:hover {
+    background: #f5f6f6;
+    color: #111b21;
+}
+.chat-thread-item.active {
+    background: #f0f2f5;
+    color: #111b21;
+}
+.chat-thread-preview {
+    font-size: .82rem;
+    color: #667781;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+.chat-unread-pill {
+    background: #25d366;
+    color: #fff;
+    font-size: .72rem;
+    font-weight: 700;
+    min-width: 20px;
+    height: 20px;
+    padding: 0 6px;
+    border-radius: 999px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+}
+@media (max-width: 991.98px) {
+    .chat-row { max-width: 88%; }
+    .chat-messages { padding: .85rem .75rem; }
+    .chat-thread-list { max-height: 280px; }
+}
+
+/* ---------- Kartu Event & Turnamen ---------- */
+.event-card-modern {
+    background: #ffffff;
+    color: #111827;
+    border-radius: 18px;
+    overflow: hidden;
+    box-shadow: 0 14px 32px rgba(4, 10, 24, .38);
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    transition: transform .2s ease, box-shadow .2s ease;
+}
+.event-card-modern:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 18px 38px rgba(4, 10, 24, .48);
+}
+.admin-body .event-card-modern {
+    border: 1px solid #e2e8f0;
+    box-shadow: 0 2px 8px rgba(15, 23, 42, .06);
+}
+.admin-body .event-card-modern:hover {
+    box-shadow: 0 8px 20px rgba(15, 23, 42, .12);
+}
+.event-card-poster {
+    width: 100%;
+    height: 235px;
+    background:
+        radial-gradient(circle at 80% 20%, rgba(255, 210, 31, .28), transparent 45%),
+        linear-gradient(135deg, #0b2454 0%, #16489e 55%, #081226 100%);
+    background-size: cover;
+    background-position: center;
+    position: relative;
+}
+.event-card-poster img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+}
+.event-card-poster-fallback {
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 1.25rem;
+    text-align: center;
+    color: #fff;
+}
+.event-card-body {
+    padding: 1.35rem 1.25rem 1.25rem;
+    display: flex;
+    flex-direction: column;
+    flex-grow: 1;
+}
+.event-card-title {
+    font-weight: 800;
+    font-size: 1.15rem;
+    line-height: 1.3;
+    letter-spacing: .01em;
+    color: #111827;
+    text-align: center;
+    margin-bottom: 1.1rem;
+}
+.event-meta-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    text-align: center;
+    padding: .5rem 0 1.15rem;
+    margin-top: auto;
+}
+.event-meta-cell {
+    padding: 0 .4rem;
+    border-right: 1px solid #e5e7eb;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+}
+.event-meta-cell:last-child { border-right: 0; }
+.event-meta-label {
+    font-size: .68rem;
+    font-weight: 700;
+    letter-spacing: .06em;
+    color: #6b7280;
+    text-transform: uppercase;
+    margin-bottom: .3rem;
+}
+.event-meta-value {
+    font-size: .86rem;
+    font-weight: 700;
+    color: #111827;
+    line-height: 1.25;
+    word-break: break-word;
+}
+.btn-event-cta {
+    display: block;
+    width: 100%;
+    background: var(--hijau);
+    color: #0a0a0a;
+    font-weight: 800;
+    border: 0;
+    border-radius: 10px;
+    padding: .7rem 1rem;
+    text-align: center;
+    text-decoration: none;
+    transition: background .15s ease;
+}
+.btn-event-cta:hover {
+    background: #ffe066;
+    color: #0a0a0a;
+}
+.btn-event-cta.closed {
+    background: #e5e7eb;
+    color: #374151;
+}
+.btn-event-cta.closed:hover {
+    background: #d1d5db;
+    color: #111827;
+}
+@media (max-width: 575.98px) {
+    .event-meta-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        row-gap: .85rem;
+    }
+    .event-meta-cell:nth-child(2n) { border-right: 0; }
+}
+.event-icon-pill {
+    width: 40px;
+    height: 40px;
+    border-radius: 12px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+}
+.event-icon-pill.blue { background: #e8f0fe; color: var(--hijau-2); }
+.event-icon-pill.green { background: #e6f7ef; color: #059669; }
+.event-regulasi-body {
+    max-height: 460px;
+    overflow-y: auto;
+    padding-right: .35rem;
+    font-size: .92rem;
+    color: #374151;
+    line-height: 1.75;
+}
+.event-team-list {
+    max-height: 360px;
+    overflow-y: auto;
+}
+.event-team-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: .75rem;
+    padding: .75rem .25rem;
+    border-bottom: 1px solid #f1f5f9;
+}
+.event-team-row:last-child { border-bottom: 0; }
+.event-team-num {
+    width: 34px;
+    height: 34px;
+    border-radius: 9px;
+    background: #f1f5f9;
+    color: #475569;
+    font-weight: 700;
+    font-size: .8rem;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+}
+.event-team-badge {
+    width: 32px;
+    height: 32px;
+    border-radius: 9px;
+    background: #f1f5f9;
+    color: #64748b;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+}
+
+/* ---------- Animasi Interaktif (Tombol, Slide Menu, & Transisi Halaman) ---------- */
+@keyframes kenjiSlideDown {
+    from { opacity: 0; transform: translateY(-10px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+@keyframes kenjiSlideUp {
+    from { opacity: 0; transform: translateY(12px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+@keyframes kenjiPopIn {
+    from { opacity: 0; transform: scale(.93); }
+    to { opacity: 1; transform: scale(1); }
+}
+@keyframes kenjiBouncePop {
+    0% { transform: scale(1); }
+    40% { transform: scale(.92); }
+    75% { transform: scale(1.03); }
+    100% { transform: scale(1); }
+}
+@keyframes kenjiRipple {
+    0% { transform: scale(0); opacity: .55; }
+    100% { transform: scale(2.8); opacity: 0; }
+}
+@keyframes kenjiSheen {
+    0% { transform: translateX(-140%) skewX(-22deg); }
+    100% { transform: translateX(260%) skewX(-22deg); }
+}
+
+/* Transisi slide-masuk halus saat berpindah halaman / menu */
+main {
+    animation: kenjiSlideUp .28s cubic-bezier(.22, 1, .36, 1);
+}
+.admin-stat,
+.admin-card,
+.auth-card {
+    transition: transform .2s cubic-bezier(.22, 1, .36, 1), box-shadow .2s ease;
+}
+.admin-stat:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 10px 22px rgba(15, 23, 42, .10);
+}
+
+/* Efek klik, hover lift, dan kilau slide pada SEMUA tombol */
+button:not(.btn-close):not(.navbar-toggler):not(.chat-context-item),
+.btn,
+.btn-kenji,
+.btn-dashboard,
+.btn-auth-primary,
+.btn-event-cta,
+.badge-admin,
+.chat-send-circle,
+.chat-plus-btn,
+.chat-menu-trigger,
+label.btn {
+    position: relative;
+    overflow: hidden;
+    transition:
+        transform .2s cubic-bezier(.34, 1.56, .64, 1),
+        box-shadow .2s ease,
+        background-color .18s ease,
+        border-color .18s ease,
+        color .18s ease !important;
+    will-change: transform;
+}
+
+/* Kilau slide lembut melintasi tombol utama saat diarahkan */
+.btn::before,
+.btn-kenji::before,
+.btn-dashboard::before,
+.btn-auth-primary::before,
+.btn-event-cta::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 45%;
+    height: 100%;
+    background: linear-gradient(90deg, transparent, rgba(255, 255, 255, .32), transparent);
+    transform: translateX(-140%) skewX(-22deg);
+    pointer-events: none;
+}
+.btn:hover:not(:disabled)::before,
+.btn-kenji:hover:not(:disabled)::before,
+.btn-dashboard:hover:not(:disabled)::before,
+.btn-auth-primary:hover:not(:disabled)::before,
+.btn-event-cta:hover:not(:disabled)::before {
+    animation: kenjiSheen .65s cubic-bezier(.22, 1, .36, 1);
+}
+
+.btn:hover:not(:disabled),
+.btn-kenji:hover:not(:disabled),
+.btn-auth-primary:hover:not(:disabled),
+.btn-event-cta:hover:not(:disabled),
+.btn-dashboard:hover:not(:disabled),
+.badge-admin:hover {
+    transform: translateY(-2px) scale(1.015);
+    box-shadow: 0 7px 18px rgba(0, 0, 0, .20);
+}
+
+/* Efek tekan membal yang jelas terlihat saat tombol diklik/ditekan */
+button:not(.btn-close):not(.navbar-toggler):not(.chat-context-item):active:not(:disabled),
+.btn:active:not(:disabled),
+.btn-kenji:active:not(:disabled),
+.btn-dashboard:active:not(:disabled),
+.btn-auth-primary:active:not(:disabled),
+.btn-event-cta:active:not(:disabled),
+.badge-admin:active,
+.chat-send-circle:active:not(:disabled),
+.chat-plus-btn:active,
+.chat-menu-trigger:active,
+label.btn:active,
+.kenji-pressed {
+    transform: scale(.92) translateY(1px) !important;
+    box-shadow: 0 2px 6px rgba(0, 0, 0, .22) !important;
+}
+
+.btn-check:checked + .btn,
+.btn-check:checked + .btn-dashboard {
+    animation: kenjiBouncePop .28s cubic-bezier(.34, 1.56, .64, 1);
+}
+
+/* Efek riak terlihat jelas saat tombol/menu ditekan */
+.kenji-ripple-wave {
+    position: absolute;
+    border-radius: 50%;
+    pointer-events: none;
+    background: rgba(255, 255, 255, .48);
+    transform: scale(0);
+    animation: kenjiRipple .55s cubic-bezier(.22, 1, .36, 1) forwards;
+    z-index: 2;
+}
+.btn-outline-primary .kenji-ripple-wave,
+.btn-outline-secondary .kenji-ripple-wave,
+.btn-outline-danger .kenji-ripple-wave,
+.btn-outline-success .kenji-ripple-wave,
+.btn-light .kenji-ripple-wave,
+.btn-kenji .kenji-ripple-wave,
+.btn-auth-primary .kenji-ripple-wave,
+.btn-event-cta .kenji-ripple-wave,
+.admin-sidebar .nav-link.active .kenji-ripple-wave {
+    background: rgba(15, 23, 42, .26);
+}
+
+/* Animasi garis bawah slide & tekan pada navbar publik */
+.site-nav .nav-link {
+    position: relative;
+    transition: color .18s ease, transform .18s cubic-bezier(.34, 1.56, .64, 1);
+}
+.site-nav .nav-link::after {
+    content: '';
+    position: absolute;
+    left: .75rem;
+    right: .75rem;
+    bottom: .2rem;
+    height: 2.5px;
+    border-radius: 999px;
+    background: var(--hijau);
+    transform: scaleX(0);
+    transform-origin: center;
+    transition: transform .24s cubic-bezier(.22, 1, .36, 1);
+}
+.site-nav .nav-link:hover {
+    transform: translateY(-1px);
+}
+.site-nav .nav-link:hover::after,
+.site-nav .nav-link.active::after {
+    transform: scaleX(1);
+}
+.site-nav .nav-link:active,
+.site-nav .nav-link.kenji-pressed {
+    transform: scale(.92) !important;
+}
+.navbar-toggler {
+    transition: transform .18s cubic-bezier(.34, 1.56, .64, 1), box-shadow .18s ease;
+}
+.navbar-toggler:active {
+    transform: scale(.88) rotate(6deg);
+}
+
+/* Animasi slide jelas pada menu sidebar admin & panel pengguna */
+.admin-sidebar .nav-link {
+    position: relative;
+    overflow: hidden;
+    transition:
+        transform .2s cubic-bezier(.34, 1.56, .64, 1),
+        background-color .18s ease,
+        color .18s ease,
+        box-shadow .2s ease !important;
+}
+.admin-sidebar .nav-link::before {
+    content: '';
+    position: absolute;
+    left: 0;
+    top: 20%;
+    height: 60%;
+    width: 3.5px;
+    border-radius: 0 4px 4px 0;
+    background: var(--hijau);
+    transform: translateX(-100%);
+    transition: transform .2s cubic-bezier(.22, 1, .36, 1);
+}
+.admin-sidebar .nav-link:hover:not(.active) {
+    transform: translateX(7px);
+}
+.admin-sidebar .nav-link:hover:not(.active)::before {
+    transform: translateX(0);
+}
+.admin-sidebar .nav-link:active,
+.admin-sidebar .nav-link.kenji-pressed {
+    transform: translateX(4px) scale(.94) !important;
+}
+
+/* Animasi tekan pada item list, tab, chat, pagination, & slot */
+.chat-thread-item,
+.chat-context-item,
+.dropdown-item,
+.list-group-item-action,
+.nav-tabs .nav-link,
+.nav-pills .nav-link,
+.page-link,
+.slot {
+    position: relative;
+    overflow: hidden;
+    transition:
+        transform .18s cubic-bezier(.34, 1.56, .64, 1),
+        background-color .16s ease,
+        color .16s ease,
+        border-color .16s ease,
+        box-shadow .16s ease;
+}
+.chat-thread-item:hover,
+.dropdown-item:hover,
+.list-group-item-action:hover {
+    transform: translateX(4px);
+}
+.chat-thread-item:active,
+.chat-context-item:active,
+.dropdown-item:active,
+.list-group-item-action:active {
+    transform: translateX(6px) scale(.96);
+}
+.nav-tabs .nav-link:hover,
+.nav-pills .nav-link:hover,
+.page-link:hover {
+    transform: translateY(-1px);
+}
+.nav-tabs .nav-link:active,
+.nav-pills .nav-link:active,
+.page-link:active {
+    transform: scale(.92);
+}
+
+/* Slide lembut untuk switch, collapse, dropdown, & modal */
+.form-check-input {
+    transition: background-position .22s cubic-bezier(.34, 1.56, .64, 1), background-color .18s ease, border-color .18s ease, transform .16s ease;
+    cursor: pointer;
+}
+.form-check-input:active {
+    transform: scale(.86);
+}
+.form-control,
+.form-select {
+    transition: border-color .18s ease, box-shadow .18s ease, background-color .18s ease;
+}
+.dropdown-menu.show {
+    animation: kenjiSlideDown .2s cubic-bezier(.22, 1, .36, 1);
+}
+.chat-context-menu:not(.d-none),
+.chat-plus-menu:not(.d-none) {
+    animation: kenjiSlideUp .18s cubic-bezier(.22, 1, .36, 1);
+}
+.chat-modal-card {
+    animation: kenjiPopIn .2s cubic-bezier(.34, 1.56, .64, 1);
+}
+.collapsing {
+    transition: height .28s cubic-bezier(.22, 1, .36, 1);
+}
+
+/* Hormati preferensi pengguna yang menonaktifkan animasi */
+@media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+        animation-duration: .01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: .01ms !important;
+    }
+    .kenji-ripple-wave { display: none !important; }
+}

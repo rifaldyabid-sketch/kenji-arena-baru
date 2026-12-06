@@ -1,0 +1,141 @@
+<?php
+
+use App\Http\Controllers\Admin\BookingController;
+use App\Http\Controllers\Admin\ChatController as AdminChatController;
+use App\Http\Controllers\Admin\DashboardController;
+use App\Http\Controllers\Admin\EventController as AdminEventController;
+use App\Http\Controllers\Admin\JadwalController;
+use App\Http\Controllers\Admin\LapanganController;
+use App\Http\Controllers\Admin\LaporanController;
+use App\Http\Controllers\Admin\PelangganController;
+use App\Http\Controllers\Admin\PembayaranController;
+use App\Http\Controllers\Admin\PengaturanController;
+use App\Http\Controllers\Admin\UserController;
+use App\Http\Controllers\Auth\AdminPasswordResetController;
+use App\Http\Controllers\Auth\AuthController;
+use App\Http\Controllers\Customer\ChatController as CustomerChatController;
+use App\Http\Controllers\Customer\EventController as CustomerEventController;
+use App\Http\Controllers\Customer\HomeController;
+use App\Http\Controllers\Customer\MemberController;
+use App\Http\Controllers\Customer\UserDashboardController;
+use Illuminate\Support\Facades\Route;
+
+/* ---------- Halaman pelanggan ---------- */
+Route::get('/', [HomeController::class, 'beranda'])->name('beranda');
+Route::get('/jadwal-lapangan', [HomeController::class, 'jadwalLapangan'])->name('jadwal.publik');
+Route::middleware('booking.auth')->group(function () {
+    Route::get('/jadwal', [HomeController::class, 'jadwal'])->name('jadwal');
+    Route::post('/booking', [HomeController::class, 'simpanBooking'])->middleware('throttle:20,1')->name('booking.simpan');
+    Route::post('/member/ajukan', [MemberController::class, 'ajukan'])->middleware('throttle:10,1')->name('member.ajukan');
+});
+Route::get('/status', [HomeController::class, 'status'])->middleware('throttle:30,1')->name('status');
+Route::post('/status/bukti', [HomeController::class, 'uploadBukti'])->middleware('throttle:15,1')->name('status.bukti');
+
+Route::get('/event', [CustomerEventController::class, 'index'])->name('event.index');
+
+/* ---------- Panel pengguna (wajib login role pelanggan) ---------- */
+Route::middleware('pelanggan')->group(function () {
+    Route::get('/panel/event', [CustomerEventController::class, 'panelIndex'])->name('user.event.index');
+    Route::get('/event/{event}', [CustomerEventController::class, 'show'])->name('event.show');
+    Route::post('/event/{event}/daftar', [CustomerEventController::class, 'register'])
+        ->middleware('throttle:30,1')
+        ->name('event.register');
+    Route::get('/dashboard', [UserDashboardController::class, 'index'])->name('user.dashboard');
+    Route::get('/bookingan', [UserDashboardController::class, 'bookingan'])->name('user.bookingan');
+    Route::get('/profil', [UserDashboardController::class, 'profil'])->name('user.profil');
+    Route::put('/profil', [UserDashboardController::class, 'updateProfil'])->name('user.profil.update');
+
+    Route::get('/chat', [CustomerChatController::class, 'index'])->name('user.chat');
+    Route::get('/chat/pesan', [CustomerChatController::class, 'messages'])->name('user.chat.messages');
+    Route::get('/chat/unread', [CustomerChatController::class, 'unread'])->name('user.chat.unread');
+    Route::post('/chat/pesan', [CustomerChatController::class, 'store'])->middleware('throttle:60,1')->name('user.chat.store');
+    Route::patch('/chat/pesan/{message}', [CustomerChatController::class, 'update'])
+        ->whereNumber('message')
+        ->name('user.chat.update');
+    Route::delete('/chat/pesan/{message}', [CustomerChatController::class, 'destroy'])
+        ->whereNumber('message')
+        ->name('user.chat.destroy');
+    Route::get('/chat/lampiran/{message}', [CustomerChatController::class, 'attachment'])
+        ->whereNumber('message')
+        ->name('user.chat.attachment');
+});
+
+/* ---------- Autentikasi umum (pelanggan & admin) ---------- */
+Route::get('/login', [AuthController::class, 'showLogin'])->name('login');
+Route::post('/login', [AuthController::class, 'login'])->middleware('throttle:20,1')->name('login.proses');
+Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
+
+Route::get('/daftar', [AuthController::class, 'showRegister'])->name('daftar');
+Route::post('/daftar', [AuthController::class, 'register'])->middleware('throttle:10,1')->name('daftar.proses');
+
+Route::get('/lupa-password', [AdminPasswordResetController::class, 'requestForm'])->name('admin.password.request');
+Route::post('/lupa-password', [AdminPasswordResetController::class, 'sendResetLink'])->middleware('throttle:5,1')->name('admin.password.email');
+Route::get('/reset-password/{token}', [AdminPasswordResetController::class, 'resetForm'])->name('admin.password.reset');
+Route::post('/reset-password', [AdminPasswordResetController::class, 'resetPassword'])->middleware('throttle:5,1')->name('admin.password.update');
+
+/* ---------- Dashboard admin (wajib login) ---------- */
+Route::prefix('admin')->name('admin.')->middleware('admin')->group(function () {
+    Route::get('/', [DashboardController::class, 'index'])->name('dashboard');
+
+    Route::resource('lapangan', LapanganController::class)->except('show');
+
+    Route::get('event/bukti/{registration}', [AdminEventController::class, 'proof'])
+        ->whereNumber('registration')
+        ->name('event.registration.proof');
+    Route::post('event/{event}/pendaftar/{registration}/terima', [AdminEventController::class, 'approveRegistration'])
+        ->whereNumber('registration')
+        ->name('event.registration.approve');
+    Route::post('event/{event}/pendaftar/{registration}/tolak', [AdminEventController::class, 'rejectRegistration'])
+        ->whereNumber('registration')
+        ->name('event.registration.reject');
+    Route::resource('event', AdminEventController::class);
+
+    Route::get('jadwal', [JadwalController::class, 'index'])->name('jadwal.index');
+    Route::post('jadwal', [JadwalController::class, 'store'])->name('jadwal.store');
+    Route::delete('jadwal/{jadwal}', [JadwalController::class, 'destroy'])->name('jadwal.destroy');
+
+    Route::get('pemesanan', [BookingController::class, 'index'])->name('pemesanan.index');
+    Route::post('pemesanan/{booking}/konfirmasi', [BookingController::class, 'konfirmasi'])->name('pemesanan.konfirmasi');
+    Route::post('pemesanan/{booking}/tolak', [BookingController::class, 'tolak'])->name('pemesanan.tolak');
+    Route::post('pemesanan/{booking}/selesai', [BookingController::class, 'selesai'])->name('pemesanan.selesai');
+
+    Route::get('pembayaran', [PembayaranController::class, 'index'])->name('pembayaran.index');
+    Route::put('pembayaran/pengaturan', [PembayaranController::class, 'updatePengaturan'])->name('pembayaran.pengaturan');
+    Route::put('pembayaran/{pembayaran}', [PembayaranController::class, 'update'])->name('pembayaran.update');
+    Route::post('pembayaran/{pembayaran}/verifikasi', [PembayaranController::class, 'verifikasi'])->name('pembayaran.verifikasi');
+    Route::post('pembayaran/{pembayaran}/tolak', [PembayaranController::class, 'tolak'])->name('pembayaran.tolak');
+
+    Route::get('pelanggan', [PelangganController::class, 'index'])->name('pelanggan.index');
+    Route::post('pelanggan', [PelangganController::class, 'store'])->name('pelanggan.store');
+    Route::put('pelanggan/{member}', [PelangganController::class, 'update'])->name('pelanggan.update');
+    Route::post('pelanggan/{member}/deposit', [PelangganController::class, 'deposit'])->name('pelanggan.deposit');
+    Route::post('langganan/{langganan}/batal', [PelangganController::class, 'batalLangganan'])->name('langganan.batal');
+
+    Route::get('chat', [AdminChatController::class, 'index'])->name('chat.index');
+    Route::get('chat/threads', [AdminChatController::class, 'threads'])->name('chat.threads');
+    Route::get('chat/unread', [AdminChatController::class, 'unread'])->name('chat.unread');
+    Route::post('chat/mulai', [AdminChatController::class, 'start'])->name('chat.start');
+    Route::get('chat/lampiran/{message}', [AdminChatController::class, 'attachment'])
+        ->whereNumber('message')
+        ->name('chat.attachment');
+    Route::get('chat/{thread}/pesan', [AdminChatController::class, 'messages'])
+        ->whereNumber('thread')
+        ->name('chat.messages');
+    Route::post('chat/{thread}/pesan', [AdminChatController::class, 'store'])
+        ->whereNumber('thread')
+        ->middleware('throttle:60,1')
+        ->name('chat.store');
+    Route::patch('chat/{thread}/pesan/{message}', [AdminChatController::class, 'update'])
+        ->whereNumber(['thread', 'message'])
+        ->name('chat.update');
+    Route::delete('chat/{thread}/pesan/{message}', [AdminChatController::class, 'destroy'])
+        ->whereNumber(['thread', 'message'])
+        ->name('chat.destroy');
+
+    Route::get('laporan', [LaporanController::class, 'index'])->name('laporan.index');
+
+    Route::resource('users', UserController::class)->only(['index', 'store', 'update', 'destroy']);
+
+    Route::get('pengaturan', [PengaturanController::class, 'index'])->name('pengaturan.index');
+    Route::put('pengaturan', [PengaturanController::class, 'update'])->name('pengaturan.update');
+});
