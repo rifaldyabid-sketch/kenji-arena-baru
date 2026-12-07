@@ -29,7 +29,7 @@ class Pembayaran extends Model
 
     public function buktiUrl(): ?string
     {
-        return $this->bukti ? Storage::disk('public')->url($this->bukti) : null;
+        return $this->bukti ? route('admin.pembayaran.bukti', $this) : null;
     }
 
     public function labelMetode(): string

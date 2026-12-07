@@ -11,12 +11,21 @@ use App\Services\MemberService;
 use App\Support\PaymentConfig;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
 
 class PembayaranController extends Controller
 {
     public function index(Request $request)
     {
         return BookingController::renderUnifiedPage($request, 'pembayaran');
+    }
+
+    /** Tampilkan file bukti pembayaran langsung dari storage (tidak bergantung symlink /storage di hosting). */
+    public function bukti(Pembayaran $pembayaran)
+    {
+        abort_if(! $pembayaran->bukti || ! Storage::disk('public')->exists($pembayaran->bukti), 404);
+
+        return response()->file(Storage::disk('public')->path($pembayaran->bukti));
     }
 
     /**
