@@ -140,7 +140,7 @@ class AdminNotificationService
 
         if (Schema::hasTable('chat_threads') && Schema::hasTable('chat_messages')) {
             $counts['chat'] = ChatMessage::where('sender_role', 'pelanggan')
-                ->whereNull('read_at')
+                ->whereNull('dibaca_at')
                 ->whereNull('deleted_at')
                 ->count();
 
@@ -149,13 +149,13 @@ class AdminNotificationService
                     'user:id,name',
                     'messages' => fn ($q) => $q
                         ->where('sender_role', 'pelanggan')
-                        ->whereNull('read_at')
+                        ->whereNull('dibaca_at')
                         ->whereNull('deleted_at')
                         ->latest('id'),
                 ])
                     ->whereHas('messages', fn ($q) => $q
                         ->where('sender_role', 'pelanggan')
-                        ->whereNull('read_at')
+                        ->whereNull('dibaca_at')
                         ->whereNull('deleted_at'))
                     ->latest('last_message_at')
                     ->limit(5)
