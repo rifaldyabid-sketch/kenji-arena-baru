@@ -24,13 +24,18 @@ class AdminRekapanTest extends TestCase
             'role' => 'pelanggan',
         ]);
 
-        foreach ([
+        $urls = [
             route('admin.rekapan.index'),
             route('admin.rekapan.cetak'),
             route('admin.rekapan.pdf'),
             route('admin.rekapan.excel'),
-        ] as $url) {
+        ];
+
+        foreach ($urls as $url) {
             $this->get($url)->assertRedirect(route('login'));
+        }
+
+        foreach ($urls as $url) {
             $this->actingAs($pelanggan)->get($url)->assertRedirect(route('user.dashboard'));
         }
     }

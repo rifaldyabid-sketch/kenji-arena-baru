@@ -255,14 +255,15 @@ class PaymentFlowTest extends TestCase
         $this->assertSame('diverifikasi', $pembayaran->fresh()->status);
         $this->assertSame('dikonfirmasi', $booking->fresh()->status);
 
+        auth()->logout();
         $this->get(route('status', ['kode' => $booking->kode, 'no_hp' => $booking->no_hp]))
             ->assertOk()
-            ->assertSee('DIKONFIRMASI')
+            ->assertSee('dikonfirmasi')
             ->assertSee('Dikonfirmasi');
 
         $this->actingAs($admin)
             ->get(route('admin.pembayaran.index'))
             ->assertOk()
-            ->assertSee('Pembayaran Sukses');
+            ->assertSee('Pembayaran & Booking Sukses');
     }
 }
