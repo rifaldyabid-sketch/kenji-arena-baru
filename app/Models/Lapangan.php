@@ -37,7 +37,18 @@ class Lapangan extends Model
 
     public function fotoUrl(): ?string
     {
-        return $this->foto ? Storage::disk('public')->url($this->foto) : null;
+        if (! $this->foto) {
+            return null;
+        }
+
+        $url = Storage::disk('public')->url($this->foto);
+        $fullPath = Storage::disk('public')->path($this->foto);
+
+        if (is_file($fullPath)) {
+            return $url.'?v='.filemtime($fullPath);
+        }
+
+        return $url;
     }
 
     /** "Rompi, Bola, Parkir" -> ['Rompi', 'Bola', 'Parkir'] */

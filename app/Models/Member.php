@@ -14,4 +14,22 @@ class Member extends Model
     {
         return $this->hasMany(DepositTransaction::class);
     }
+
+    public function langganan()
+    {
+        return $this->hasMany(Langganan::class);
+    }
+
+    public function langgananAktif()
+    {
+        return $this->hasOne(Langganan::class)
+            ->where('status', 'aktif')
+            ->whereDate('berakhir', '>=', now()->toDateString())
+            ->latest('berakhir');
+    }
+
+    public function langgananTerbaru()
+    {
+        return $this->hasOne(Langganan::class)->latest('berakhir')->latest('id');
+    }
 }

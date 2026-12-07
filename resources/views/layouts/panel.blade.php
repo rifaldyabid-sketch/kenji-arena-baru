@@ -14,26 +14,47 @@
     <div class="row">
         {{-- Sidebar --}}
         <aside class="col-lg-2 admin-sidebar p-3">
-            <a href="{{ auth()->check() ? route('user.dashboard') : route('jadwal') }}" class="d-flex align-items-center gap-2 text-decoration-none mb-4 px-2">
-                <img src="{{ asset('img/logo.jpg') }}" alt="Logo" class="brand-logo" style="width:44px;height:44px">
-                <span>
-                    <span class="d-block fw-bold text-white fs-6">{{ $site->get('nama_brand', 'Kenji Arena') }}</span>
-                    <span class="d-block small text-secondary">Panel booking</span>
-                </span>
-            </a>
+            <div class="d-flex align-items-center justify-content-between mb-lg-4 px-2">
+                <a href="{{ auth()->check() ? route('user.dashboard') : route('jadwal') }}" class="d-flex align-items-center gap-2 text-decoration-none">
+                    <img src="{{ asset('img/logo.jpg') }}" alt="Logo" class="brand-logo" style="width:44px;height:44px">
+                    <span>
+                        <span class="d-block fw-bold text-white fs-6">{{ $site->get('nama_brand', 'Kenji Arena') }}</span>
+                        <span class="d-block small text-secondary">Panel booking</span>
+                    </span>
+                </a>
+                <button class="btn btn-sm btn-outline-warning d-lg-none" type="button" data-bs-toggle="collapse" data-bs-target="#panelSidebarNav" aria-controls="panelSidebarNav" aria-expanded="false" aria-label="Buka menu">
+                    Menu &#9776;
+                </button>
+            </div>
 
+            <div class="collapse d-lg-block mt-3 mt-lg-0" id="panelSidebarNav">
             <nav class="nav flex-column gap-1">
                 @auth
                     <a class="nav-link {{ request()->routeIs('user.dashboard') ? 'active' : '' }}" href="{{ route('user.dashboard') }}">Dashboard</a>
                 @endauth
                 <a class="nav-link {{ request()->routeIs('jadwal') ? 'active' : '' }}" href="{{ route('jadwal') }}">Lapangan</a>
                 @auth
+                    <a class="nav-link {{ request()->routeIs('user.member.*') ? 'active' : '' }}" href="{{ route('user.member.index') }}">Member</a>
+                @endauth
+                @auth
                     <a class="nav-link {{ request()->routeIs('user.event.*', 'event.show') ? 'active' : '' }}" href="{{ route('user.event.index') }}">Event</a>
                 @else
                     <a class="nav-link {{ request()->routeIs('event.*') ? 'active' : '' }}" href="{{ route('event.index') }}">Event</a>
                 @endauth
+                @php
+                    $custNotif = $customerNotifications ?? [
+                        'unread_count' => 0,
+                        'unread_booking' => 0,
+                        'chat_unread' => 0,
+                        'items' => [],
+                    ];
+                    $custItems = $custNotif['items'] ?? [];
+                @endphp
                 @auth
-                    <a class="nav-link {{ request()->routeIs('user.bookingan') ? 'active' : '' }}" href="{{ route('user.bookingan') }}">Bookingan</a>
+                    <a class="nav-link d-flex align-items-center justify-content-between {{ request()->routeIs('user.bookingan') ? 'active' : '' }}" href="{{ route('user.bookingan') }}">
+                        <span>Bookingan</span>
+                        <span id="nav-user-booking-badge" class="badge rounded-pill bg-success {{ ($custNotif['unread_booking'] ?? 0) > 0 ? '' : 'd-none' }}">{{ ($custNotif['unread_booking'] ?? 0) > 99 ? '99+' : ($custNotif['unread_booking'] ?? 0) }}</span>
+                    </a>
                     @if (! auth()->user()->isAdmin())
                         <a class="nav-link d-flex align-items-center justify-content-between {{ request()->routeIs('user.chat*') ? 'active' : '' }}" href="{{ route('user.chat') }}">
                             <span>Chat Admin</span>
@@ -65,6 +86,7 @@
                     </div>
                 @endauth
             </div>
+            </div>
         </aside>
 
         {{-- Konten --}}
@@ -75,7 +97,71 @@
                     <div class="text-secondary small">@yield('subjudul')</div>
                 </div>
                 @auth
-                    <span class="badge bg-success">Halo, {{ auth()->user()->name }}</span>
+                    <div class="d-flex align-items-center gap-2">
+                        @if (auth()->user()->isPelanggan())
+                            <div id="user-notif-root"
+                                 class="dropdown"
+                                 data-endpoint="{{ route('user.notifikasi.index') }}"
+                                 data-read-endpoint="{{ route('user.notifikasi.read') }}"
+                                 data-initial-keys="{{ implode(',', array_column($custItems, 'key')) }}">
+                                <button id="user-notif-btn"
+                                        type="button"
+                                        class="admin-notif-btn"
+                                        data-bs-toggle="dropdown"
+                                        data-bs-auto-close="outside"
+                                        aria-expanded="false"
+                                        aria-label="Notifikasi booking">
+                                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                        <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/>
+                                        <path d="M13.73 21a2 2 0 0 1-3.46 0"/>
+                                    </svg>
+                                    <span id="user-notif-badge" class="admin-notif-badge {{ ($custNotif['unread_count'] ?? 0) > 0 ? '' : 'd-none' }}">
+                                        {{ ($custNotif['unread_count'] ?? 0) > 99 ? '99+' : ($custNotif['unread_count'] ?? 0) }}
+                                    </span>
+                                </button>
+
+                                <div class="dropdown-menu dropdown-menu-end admin-notif-dropdown">
+                                    <div class="admin-notif-head d-flex align-items-center justify-content-between gap-2">
+                                        <span class="fw-bold small">Notifikasi Booking</span>
+                                        <div class="d-flex align-items-center gap-2">
+                                            <span id="user-notif-total-label" class="badge bg-warning text-dark">
+                                                {{ ($custNotif['unread_count'] ?? 0) > 0 ? ($custNotif['unread_count'].' baru') : 'Terbaru' }}
+                                            </span>
+                                            <button type="button" id="user-notif-mark-read" class="btn btn-link btn-sm text-warning text-decoration-none p-0" style="font-size:.72rem;">Tandai dibaca</button>
+                                        </div>
+                                    </div>
+                                    <div id="user-notif-list" class="admin-notif-list">
+                                        @forelse ($custItems as $item)
+                                            @php
+                                                $iconMap = [
+                                                    'confirmed' => '&#10004;',
+                                                    'selesai' => '&#127942;',
+                                                    'ditolak' => '&#10006;',
+                                                ];
+                                            @endphp
+                                            <a href="{{ $item['url'] }}" class="admin-notif-item text-decoration-none" @if ($item['is_unread']) style="background:#f0fdf4;" @endif>
+                                                <span class="admin-notif-icon {{ $item['type'] }}">{!! $iconMap[$item['type']] ?? '&#128276;' !!}</span>
+                                                <span class="min-w-0 flex-grow-1">
+                                                    <span class="d-flex align-items-center justify-content-between gap-2">
+                                                        <span class="fw-semibold text-dark small text-truncate">{{ $item['title'] }}</span>
+                                                        <span class="badge rounded-pill admin-notif-pill {{ $item['type'] }}">{{ $item['label'] }}</span>
+                                                    </span>
+                                                    <span class="d-block text-secondary small">{{ $item['subtitle'] }}</span>
+                                                    <span class="d-block text-muted mt-1" style="font-size:.72rem">{{ $item['time_ago'] }}</span>
+                                                </span>
+                                            </a>
+                                        @empty
+                                            <div class="text-center text-secondary small py-4 px-3">
+                                                <div class="fw-semibold text-dark mb-1">Belum ada notifikasi</div>
+                                                <div>Notifikasi akan muncul saat admin mengonfirmasi booking Anda.</div>
+                                            </div>
+                                        @endforelse
+                                    </div>
+                                </div>
+                            </div>
+                        @endif
+                        <span class="badge bg-success">Halo, {{ auth()->user()->name }}</span>
+                    </div>
                 @else
                     <span class="badge bg-secondary">Pengunjung</span>
                 @endauth
@@ -97,37 +183,12 @@
         </main>
     </div>
 </div>
+<div id="user-notif-toast-stack" class="admin-notif-toast-stack" aria-live="polite" aria-atomic="true"></div>
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
 <script src="{{ asset('js/ui-motion.js') }}?v={{ filemtime(public_path('js/ui-motion.js')) }}"></script>
 @auth
-    @if (! auth()->user()->isAdmin() && ! request()->routeIs('user.chat*'))
-        <script>
-        (function () {
-            const badge = document.getElementById('nav-chat-badge');
-            if (!badge) return;
-            let loggingOut = false;
-            async function syncUnread() {
-                if (document.hidden || loggingOut) return;
-                try {
-                    const res = await fetch(@json(route('user.chat.unread')), {
-                        headers: { 'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest' }
-                    });
-                    if (!res.ok) return;
-                    const data = await res.json();
-                    const count = Number(data.unread_count || 0);
-                    badge.textContent = count > 99 ? '99+' : String(count);
-                    badge.classList.toggle('d-none', count <= 0);
-                } catch (_) {}
-            }
-            const timer = setInterval(syncUnread, 12000);
-            document.querySelectorAll('form[action="{{ route('logout') }}"]').forEach(function (f) {
-                f.addEventListener('submit', function () {
-                    loggingOut = true;
-                    clearInterval(timer);
-                });
-            });
-        })();
-        </script>
+    @if (auth()->user()->isPelanggan())
+        <script src="{{ asset('js/customer-notifications.js') }}?v={{ filemtime(public_path('js/customer-notifications.js')) }}"></script>
     @endif
 @endauth
 @include('partials._session-guard')

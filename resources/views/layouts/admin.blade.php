@@ -14,36 +14,64 @@
     <div class="row">
         {{-- Sidebar --}}
         <aside class="col-lg-2 admin-sidebar p-3">
-            <a href="{{ route('admin.dashboard') }}" class="d-flex align-items-center gap-2 text-decoration-none mb-4 px-2">
-                <img src="{{ asset('img/logo.jpg') }}" alt="Logo" class="brand-logo" style="width:44px;height:44px">
-                <span>
-                    <span class="d-block fw-bold text-white fs-6">{{ $site->get('nama_brand', 'Kenji Arena') }}</span>
-                    <span class="d-block small text-secondary">Panel pengelolaan</span>
-                </span>
-            </a>
+            <div class="d-flex align-items-center justify-content-between mb-lg-4 px-2">
+                <a href="{{ route('admin.dashboard') }}" class="d-flex align-items-center gap-2 text-decoration-none">
+                    <img src="{{ asset('img/logo.jpg') }}" alt="Logo" class="brand-logo" style="width:44px;height:44px">
+                    <span>
+                        <span class="d-block fw-bold text-white fs-6">{{ $site->get('nama_brand', 'Kenji Arena') }}</span>
+                        <span class="d-block small text-secondary">Panel pengelolaan</span>
+                    </span>
+                </a>
+                <button class="btn btn-sm btn-outline-warning d-lg-none" type="button" data-bs-toggle="collapse" data-bs-target="#adminSidebarNav" aria-controls="adminSidebarNav" aria-expanded="false" aria-label="Buka menu">
+                    Menu &#9776;
+                </button>
+            </div>
 
+            <div class="collapse d-lg-block mt-3 mt-lg-0" id="adminSidebarNav">
             <nav class="nav flex-column gap-1">
                 @php
                     $menu = [
                         ['admin.dashboard', 'Dashboard', 'Dashboard'],
-                        ['admin.pemesanan.index', 'Kelola pemesanan', 'Pemesanan'],
+                        ['admin.pemesanan.index', 'Kelola pemesanan & pembayaran', 'Pemesanan & Pembayaran'],
+                        ['admin.rekapan.index', 'Laporan pendapatan', 'Laporan Pendapatan'],
                         ['admin.lapangan.index', 'Kelola lapangan', 'Lapangan'],
                         ['admin.jadwal.index', 'Jadwal & tutup lapangan', 'Jadwal'],
-                        ['admin.pembayaran.index', 'Konfirmasi pembayaran', 'Pembayaran'],
-                        ['admin.pelanggan.index', 'Pelanggan & member', 'Pelanggan'],
+                        ['admin.pelanggan.index', 'Kelola member', 'Member'],
                         ['admin.event.index', 'Kelola event & turnamen', 'Event'],
                         ['admin.chat.index', 'Chat pelanggan', 'Chat Pelanggan'],
-                        ['admin.laporan.index', 'Laporan pendapatan', 'Laporan'],
                         ['admin.users.index', 'Kelola akun pengguna', 'Kelola Pengguna'],
                         ['admin.pengaturan.index', 'Pengaturan website', 'Pengaturan'],
                     ];
                 @endphp
+                @php
+                    $notifSummary = $adminNotifications ?? [
+                        'counts' => ['total' => 0, 'booking' => 0, 'pembayaran' => 0, 'event' => 0, 'chat' => 0],
+                        'items' => [],
+                        'latest_key' => '',
+                    ];
+                    $notifCounts = $notifSummary['counts'];
+                    $notifItems = $notifSummary['items'];
+                    $badgeByRoute = [
+                        'admin.pemesanan.index' => ['id' => 'nav-booking-badge', 'count' => ($notifCounts['booking'] ?? 0) + ($notifCounts['pembayaran'] ?? 0), 'class' => 'bg-warning text-dark'],
+                        'admin.pelanggan.index' => ['id' => 'nav-member-badge', 'count' => $notifCounts['member'] ?? 0, 'class' => 'bg-info text-dark'],
+                        'admin.event.index' => ['id' => 'nav-event-badge', 'count' => $notifCounts['event'] ?? 0, 'class' => 'bg-success'],
+                        'admin.chat.index' => ['id' => 'nav-chat-badge', 'count' => $notifCounts['chat'] ?? 0, 'class' => 'bg-primary'],
+                    ];
+                @endphp
                 @foreach ($menu as [$rute, $label, $judulPendek])
-                    <a class="nav-link d-flex align-items-center justify-content-between {{ request()->routeIs($rute) || (request()->routeIs(str_replace('.index', '.*', $rute)) && $rute !== 'admin.dashboard') ? 'active' : '' }}"
+                    @php
+                        $isActive = $rute === 'admin.pemesanan.index'
+                            ? request()->routeIs('admin.pemesanan.*', 'admin.pembayaran.*')
+                            : (request()->routeIs($rute) || (request()->routeIs(str_replace('.index', '.*', $rute)) && $rute !== 'admin.dashboard'));
+                    @endphp
+                    <a class="nav-link d-flex align-items-center justify-content-between {{ $isActive ? 'active' : '' }}"
                        href="{{ route($rute) }}">
                         <span>{{ $judulPendek }}</span>
-                        @if ($rute === 'admin.chat.index')
-                            <span id="nav-chat-badge" class="badge rounded-pill bg-primary {{ ($unreadChatCount ?? 0) > 0 ? '' : 'd-none' }}">{{ $unreadChatCount ?? 0 }}</span>
+                        @if (isset($badgeByRoute[$rute]))
+                            @php
+                                $b = $badgeByRoute[$rute];
+                            @endphp
+                            <span id="{{ $b['id'] }}" class="badge rounded-pill {{ $b['class'] }} {{ $b['count'] > 0 ? '' : 'd-none' }}">{{ $b['count'] > 99 ? '99+' : $b['count'] }}</span>
                         @endif
                     </a>
                 @endforeach
@@ -62,6 +90,7 @@
                     </button>
                 </form>
             </div>
+            </div>
         </aside>
 
         {{-- Konten --}}
@@ -71,7 +100,73 @@
                     <h1 class="h3 fw-bold mb-0">@yield('judul')</h1>
                     <div class="text-secondary small">@yield('subjudul')</div>
                 </div>
-                <span class="badge bg-success">Admin Terautentikasi</span>
+                <div class="d-flex align-items-center gap-2">
+                    <div id="admin-notif-root"
+                         class="dropdown"
+                         data-endpoint="{{ route('admin.notifikasi.index') }}"
+                         data-initial-keys="{{ implode(',', array_column($notifItems, 'key')) }}">
+                        <button id="admin-notif-btn"
+                                type="button"
+                                class="admin-notif-btn"
+                                data-bs-toggle="dropdown"
+                                data-bs-auto-close="outside"
+                                aria-expanded="false"
+                                aria-label="Notifikasi masuk">
+                            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/>
+                                <path d="M13.73 21a2 2 0 0 1-3.46 0"/>
+                            </svg>
+                            <span id="admin-notif-badge" class="admin-notif-badge {{ ($notifCounts['total'] ?? 0) > 0 ? '' : 'd-none' }}">
+                                {{ ($notifCounts['total'] ?? 0) > 99 ? '99+' : ($notifCounts['total'] ?? 0) }}
+                            </span>
+                        </button>
+
+                        <div class="dropdown-menu dropdown-menu-end admin-notif-dropdown">
+                            <div class="admin-notif-head d-flex align-items-center justify-content-between gap-2">
+                                <span class="fw-bold small">Notifikasi Masuk</span>
+                                <span id="admin-notif-total-label" class="badge bg-warning text-dark">
+                                    {{ ($notifCounts['total'] ?? 0) > 0 ? ($notifCounts['total'].' menunggu') : 'Semua beres' }}
+                                </span>
+                            </div>
+                            <div class="admin-notif-chips">
+                                <a href="{{ route('admin.pemesanan.index', ['status' => 'menunggu']) }}" id="notif-chip-booking" class="admin-notif-chip text-decoration-none">Booking: {{ $notifCounts['booking'] ?? 0 }}</a>
+                                <a href="{{ route('admin.pemesanan.index', ['tab' => 'pembayaran', 'status_bayar' => 'menunggu']) }}" id="notif-chip-pembayaran" class="admin-notif-chip text-decoration-none">Bayar: {{ $notifCounts['pembayaran'] ?? 0 }}</a>
+                                <a href="{{ route('admin.event.index') }}" id="notif-chip-event" class="admin-notif-chip text-decoration-none">Event: {{ $notifCounts['event'] ?? 0 }}</a>
+                                <a href="{{ route('admin.chat.index') }}" id="notif-chip-chat" class="admin-notif-chip text-decoration-none">Chat: {{ $notifCounts['chat'] ?? 0 }}</a>
+                            </div>
+                            <div id="admin-notif-list" class="admin-notif-list">
+                                @forelse ($notifItems as $item)
+                                    @php
+                                        $iconMap = [
+                                            'booking' => '&#128197;',
+                                            'pembayaran' => '&#128179;',
+                                            'event' => '&#127942;',
+                                            'chat' => '&#128172;',
+                                        ];
+                                    @endphp
+                                    <a href="{{ $item['url'] }}" class="admin-notif-item text-decoration-none">
+                                        <span class="admin-notif-icon {{ $item['type'] }}">{!! $iconMap[$item['type']] ?? '&#128276;' !!}</span>
+                                        <span class="min-w-0 flex-grow-1">
+                                            <span class="d-flex align-items-center justify-content-between gap-2">
+                                                <span class="fw-semibold text-dark small text-truncate">{{ $item['title'] }}</span>
+                                                <span class="badge rounded-pill admin-notif-pill {{ $item['type'] }}">{{ $item['label'] }}</span>
+                                            </span>
+                                            <span class="d-block text-secondary small text-truncate">{{ $item['subtitle'] }}</span>
+                                            <span class="d-block text-muted" style="font-size:.72rem">{{ $item['time_ago'] }}</span>
+                                        </span>
+                                    </a>
+                                @empty
+                                    <div class="text-center text-secondary small py-4 px-3">
+                                        <div class="fw-semibold text-dark mb-1">Tidak ada notifikasi masuk</div>
+                                        <div>Booking, pembayaran, event, dan chat sudah ditangani.</div>
+                                    </div>
+                                @endforelse
+                            </div>
+                        </div>
+                    </div>
+
+                    <span class="badge bg-success">Admin Terautentikasi</span>
+                </div>
             </div>
 
             @if (session('sukses'))
@@ -90,8 +185,10 @@
         </main>
     </div>
 </div>
+<div id="admin-notif-toast-stack" class="admin-notif-toast-stack" aria-live="polite" aria-atomic="true"></div>
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
 <script src="{{ asset('js/ui-motion.js') }}?v={{ filemtime(public_path('js/ui-motion.js')) }}"></script>
+<script src="{{ asset('js/admin-notifications.js') }}?v={{ filemtime(public_path('js/admin-notifications.js')) }}"></script>
 <script>
 document.addEventListener('DOMContentLoaded', function () {
     document.querySelectorAll('.file-batal-input').forEach(function (input) {
@@ -107,35 +204,6 @@ document.addEventListener('DOMContentLoaded', function () {
     });
 });
 </script>
-@if (! request()->routeIs('admin.chat.*'))
-<script>
-(function () {
-    const badge = document.getElementById('nav-chat-badge');
-    if (!badge) return;
-    let loggingOut = false;
-    async function syncUnread() {
-        if (document.hidden || loggingOut) return;
-        try {
-            const res = await fetch(@json(route('admin.chat.unread')), {
-                headers: { 'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest' }
-            });
-            if (!res.ok) return;
-            const data = await res.json();
-            const count = Number(data.unread_count || 0);
-            badge.textContent = count > 99 ? '99+' : String(count);
-            badge.classList.toggle('d-none', count <= 0);
-        } catch (_) {}
-    }
-    const timer = setInterval(syncUnread, 12000);
-    document.querySelectorAll('form[action="{{ route('logout') }}"]').forEach(function (f) {
-        f.addEventListener('submit', function () {
-            loggingOut = true;
-            clearInterval(timer);
-        });
-    });
-})();
-</script>
-@endif
 @include('partials._session-guard')
 @stack('skrip')
 </body>

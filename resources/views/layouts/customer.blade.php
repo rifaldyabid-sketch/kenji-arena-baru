@@ -13,8 +13,7 @@
 <body>
 
 <div class="promo-bar">
-    <div class="container d-flex flex-wrap justify-content-between align-items-center gap-2">
-        <span>{{ $site->get('promo_teks') }}</span>
+    <div class="container d-flex flex-wrap justify-content-end align-items-center gap-2">
         <span class="d-flex flex-wrap gap-3">
             <span>Buka Setiap Hari: {{ sprintf('%02d:00', $site->get('jam_buka', 8)) }} - {{ sprintf('%02d:00', $site->get('jam_tutup', 24)) }}</span>
             <span>{{ $site->get('telepon') }}</span>

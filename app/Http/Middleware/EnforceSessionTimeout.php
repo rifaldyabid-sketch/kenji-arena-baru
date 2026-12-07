@@ -100,7 +100,15 @@ class EnforceSessionTimeout
     private function isBackgroundPolling(Request $request): bool
     {
         return $request->isMethod('GET') && (
-            $request->routeIs('user.chat.unread', 'user.chat.messages', 'admin.chat.unread', 'admin.chat.threads', 'admin.chat.messages')
+            $request->routeIs(
+                'user.chat.unread',
+                'user.chat.messages',
+                'user.notifikasi.index',
+                'admin.chat.unread',
+                'admin.chat.threads',
+                'admin.chat.messages',
+                'admin.notifikasi.index'
+            )
         );
     }
 

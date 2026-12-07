@@ -4,10 +4,12 @@ namespace App\Services;
 
 use App\Models\Booking;
 use App\Models\Jadwal;
+use App\Models\Langganan;
 use App\Models\Lapangan;
 use App\Models\Setting;
 use App\Models\User;
 use App\Support\Fmt;
+use Carbon\Carbon;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
@@ -49,6 +51,8 @@ class BookingService
     /** Apakah sudah ada booking aktif atau jadwal tutup yang bertabrakan dengan rentang ini? */
     public static function bentrok(int $lapanganId, string $tanggal, int $mulai, int $selesai): bool
     {
+        MemberService::sinkronkanMasaAktif();
+
         $sudahDipesan = Booking::where('lapangan_id', $lapanganId)
             ->whereDate('tanggal', $tanggal)
             ->whereIn('status', self::STATUS_AKTIF)
@@ -57,6 +61,20 @@ class BookingService
             ->exists();
 
         if ($sudahDipesan) {
+            return true;
+        }
+
+        $hariKe = Carbon::parse($tanggal)->dayOfWeek;
+        $terkunciMember = Langganan::where('lapangan_id', $lapanganId)
+            ->where('status', 'aktif')
+            ->where('hari', $hariKe)
+            ->whereDate('mulai', '<=', $tanggal)
+            ->whereDate('berakhir', '>=', $tanggal)
+            ->where('jam_mulai', '<', $selesai)
+            ->where('jam_selesai', '>', $mulai)
+            ->exists();
+
+        if ($terkunciMember) {
             return true;
         }
 
@@ -74,9 +92,19 @@ class BookingService
      */
     public static function gridSlot(Lapangan $lapangan, string $tanggal): array
     {
+        MemberService::sinkronkanMasaAktif();
+
         $booking = Booking::where('lapangan_id', $lapangan->id)
             ->whereDate('tanggal', $tanggal)
             ->whereIn('status', self::STATUS_AKTIF)
+            ->get(['jam_mulai', 'jam_selesai']);
+
+        $hariKe = Carbon::parse($tanggal)->dayOfWeek;
+        $memberAktif = Langganan::where('lapangan_id', $lapangan->id)
+            ->where('status', 'aktif')
+            ->where('hari', $hariKe)
+            ->whereDate('mulai', '<=', $tanggal)
+            ->whereDate('berakhir', '>=', $tanggal)
             ->get(['jam_mulai', 'jam_selesai']);
 
         $tutup = Jadwal::where('lapangan_id', $lapangan->id)
@@ -92,7 +120,10 @@ class BookingService
                 $status = 'ditutup';
             }
 
-            if ($booking->contains(fn ($b) => $jam >= $b->jam_mulai && $jam < $b->jam_selesai)) {
+            if (
+                $booking->contains(fn ($b) => $jam >= $b->jam_mulai && $jam < $b->jam_selesai)
+                || $memberAktif->contains(fn ($m) => $jam >= $m->jam_mulai && $jam < $m->jam_selesai)
+            ) {
                 $status = 'dipesan';
             }
 

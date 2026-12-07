@@ -68,47 +68,55 @@
     </div>
 </div>
 
-{{-- Pilih tanggal & ketersediaan jam --}}
+{{-- Pilih tanggal (Kalender Interaktif) & ketersediaan jam --}}
 <div class="admin-card mb-4">
-    <div class="d-flex justify-content-between align-items-end flex-wrap gap-3 mb-3">
+    <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
         <div>
             <h2 class="h5 fw-bold mb-0">Ketersediaan Jadwal</h2>
-            <div class="small text-secondary">Jam yang sudah dipesan atau ditutup tidak dapat dipilih lagi.</div>
+            <div class="small text-secondary">Pilih tanggal di kalender. Jam yang sudah dipesan atau ditutup tidak dapat dipilih lagi.</div>
         </div>
-        <form method="GET" action="{{ route('jadwal') }}" class="d-flex align-items-end gap-2">
-            <div>
-                <label class="form-label small mb-1" for="tanggalLihat">Tanggal</label>
-                <input type="date" id="tanggalLihat" name="tanggal" class="form-control form-control-sm" value="{{ $tanggal }}">
-            </div>
-            <button class="btn btn-sm btn-outline-primary">Tampilkan</button>
-        </form>
+        <div class="d-flex gap-2 small">
+            <span class="slot slot-tersedia">Tersedia</span>
+            <span class="slot slot-dipesan">Tidak Tersedia</span>
+        </div>
     </div>
 
-    <div class="table-responsive">
-        <table class="table align-middle mb-0">
-            <thead>
-                <tr>
-                    <th>Jam</th>
-                    @foreach ($lapangan as $l)
-                        <th>
-                            {{ $l->nama }}
-                            <div class="small text-secondary fw-normal">{{ \App\Support\Fmt::rupiah($l->tarif_per_jam) }} / jam</div>
-                        </th>
-                    @endforeach
-                </tr>
-            </thead>
-            <tbody>
-                @for ($jam = $jamBuka; $jam < $jamTutup; $jam++)
-                    <tr>
-                        <td class="text-nowrap">{{ \App\Support\Fmt::jam($jam) }} – {{ \App\Support\Fmt::jam($jam + 1) }}</td>
-                        @foreach ($lapangan as $l)
-                            @php $status = $grid[$l->id][$jam] ?? 'tersedia' @endphp
-                            <td><span class="slot slot-{{ $status }}">{{ \App\Services\BookingService::labelSlot($status) }}</span></td>
-                        @endforeach
-                    </tr>
-                @endfor
-            </tbody>
-        </table>
+    <div class="row g-4 align-items-start">
+        <div class="col-lg-4">
+            @include('partials._kalender-jadwal', [
+                'selectedDate' => $tanggal,
+                'targetRoute' => route('jadwal'),
+                'theme' => 'light',
+            ])
+        </div>
+        <div class="col-lg-8">
+            <div class="table-responsive">
+                <table class="table align-middle mb-0">
+                    <thead>
+                        <tr>
+                            <th>Jam</th>
+                            @foreach ($lapangan as $l)
+                                <th>
+                                    {{ $l->nama }}
+                                    <div class="small text-secondary fw-normal">{{ \App\Support\Fmt::rupiah($l->tarif_per_jam) }} / jam</div>
+                                </th>
+                            @endforeach
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @for ($jam = $jamBuka; $jam < $jamTutup; $jam++)
+                            <tr>
+                                <td class="text-nowrap">{{ \App\Support\Fmt::jam($jam) }} – {{ \App\Support\Fmt::jam($jam + 1) }}</td>
+                                @foreach ($lapangan as $l)
+                                    @php $status = $grid[$l->id][$jam] ?? 'tersedia' @endphp
+                                    <td><span class="slot slot-{{ $status }}">{{ \App\Services\BookingService::labelSlot($status) }}</span></td>
+                                @endforeach
+                            </tr>
+                        @endfor
+                    </tbody>
+                </table>
+            </div>
+        </div>
     </div>
 </div>
 
@@ -170,66 +178,6 @@
 
             <div class="col-12 d-flex justify-content-end">
                 <button class="btn btn-success px-4">Kirim Pengajuan Booking</button>
-            </div>
-        </div>
-    </form>
-</div>
-
-{{-- Langganan member --}}
-<div class="admin-card">
-    <h2 class="h5 fw-bold mb-1">Daftar Member Bulanan</h2>
-    <p class="small text-secondary mb-3">Pilih hari dan jam yang masih kosong. Jika semua tanggal selama 1 bulan tersedia, jadwal langsung dikunci setiap minggu.</p>
-
-    <form method="POST" action="{{ route('member.ajukan') }}">
-        @csrf
-        <div class="row g-3">
-            <div class="col-md-6">
-                <label class="form-label" for="mnama">Nama</label>
-                <input type="text" id="mnama" name="nama_pelanggan" class="form-control" value="{{ old('nama_pelanggan', auth()->user()->name ?? '') }}" required maxlength="100">
-            </div>
-            <div class="col-md-6">
-                <label class="form-label" for="mhp">Nomor HP / WhatsApp</label>
-                <input type="text" id="mhp" name="no_hp" class="form-control" value="{{ old('no_hp', auth()->user()->phone ?? '') }}" required maxlength="20">
-            </div>
-            <div class="col-md-3">
-                <label class="form-label" for="mlapangan">Lapangan</label>
-                <select id="mlapangan" name="lapangan_id" class="form-select" required>
-                    @foreach ($lapangan as $l)
-                        <option value="{{ $l->id }}" @selected(old('lapangan_id') == $l->id)>{{ $l->nama }}</option>
-                    @endforeach
-                </select>
-            </div>
-            <div class="col-md-3">
-                <label class="form-label" for="mhari">Hari</label>
-                <select id="mhari" name="hari" class="form-select" required>
-                    @foreach (array_merge(range(1, 6), [0]) as $h)
-                        <option value="{{ $h }}" @selected(old('hari', 3) == $h)>{{ \App\Services\MemberService::HARI[$h] }}</option>
-                    @endforeach
-                </select>
-            </div>
-            <div class="col-md-2">
-                <label class="form-label" for="mjm">Jam mulai</label>
-                <select id="mjm" name="jam_mulai" class="form-select" required>
-                    @for ($jam = $jamBuka; $jam < $jamTutup; $jam++)
-                        <option value="{{ $jam }}" @selected(old('jam_mulai', 18) == $jam)>{{ \App\Support\Fmt::jam($jam) }}</option>
-                    @endfor
-                </select>
-            </div>
-            <div class="col-md-2">
-                <label class="form-label" for="mjs">Jam selesai</label>
-                <select id="mjs" name="jam_selesai" class="form-select" required>
-                    @for ($jam = $jamBuka + 1; $jam <= $jamTutup; $jam++)
-                        <option value="{{ $jam }}" @selected(old('jam_selesai', 19) == $jam)>{{ \App\Support\Fmt::jam($jam) }}</option>
-                    @endfor
-                </select>
-            </div>
-            <div class="col-md-2">
-                <label class="form-label" for="mtgl">Mulai tanggal</label>
-                <input type="date" id="mtgl" name="tanggal_mulai" class="form-control" value="{{ old('tanggal_mulai', now()->toDateString()) }}" min="{{ now()->toDateString() }}" required>
-            </div>
-            <div class="col-12 d-flex justify-content-between align-items-center flex-wrap gap-2">
-                <div class="small text-secondary">Masa langganan 1 bulan dari tanggal mulai. Sesi yang sudah lewat tidak dihitung.</div>
-                <button class="btn btn-outline-primary">Ajukan Member</button>
             </div>
         </div>
     </form>

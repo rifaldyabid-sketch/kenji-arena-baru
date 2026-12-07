@@ -7,9 +7,11 @@ use App\Http\Controllers\Admin\EventController as AdminEventController;
 use App\Http\Controllers\Admin\JadwalController;
 use App\Http\Controllers\Admin\LapanganController;
 use App\Http\Controllers\Admin\LaporanController;
+use App\Http\Controllers\Admin\NotificationController;
 use App\Http\Controllers\Admin\PelangganController;
 use App\Http\Controllers\Admin\PembayaranController;
 use App\Http\Controllers\Admin\PengaturanController;
+use App\Http\Controllers\Admin\RekapanController;
 use App\Http\Controllers\Admin\UserController;
 use App\Http\Controllers\Auth\AdminPasswordResetController;
 use App\Http\Controllers\Auth\AuthController;
@@ -17,6 +19,7 @@ use App\Http\Controllers\Customer\ChatController as CustomerChatController;
 use App\Http\Controllers\Customer\EventController as CustomerEventController;
 use App\Http\Controllers\Customer\HomeController;
 use App\Http\Controllers\Customer\MemberController;
+use App\Http\Controllers\Customer\NotificationController as CustomerNotificationController;
 use App\Http\Controllers\Customer\UserDashboardController;
 use Illuminate\Support\Facades\Route;
 
@@ -41,6 +44,9 @@ Route::middleware('pelanggan')->group(function () {
         ->middleware('throttle:30,1')
         ->name('event.register');
     Route::get('/dashboard', [UserDashboardController::class, 'index'])->name('user.dashboard');
+    Route::get('/member', [MemberController::class, 'index'])->name('user.member.index');
+    Route::get('/notifikasi', [CustomerNotificationController::class, 'index'])->name('user.notifikasi.index');
+    Route::post('/notifikasi/baca', [CustomerNotificationController::class, 'markRead'])->name('user.notifikasi.read');
     Route::get('/bookingan', [UserDashboardController::class, 'bookingan'])->name('user.bookingan');
     Route::get('/profil', [UserDashboardController::class, 'profil'])->name('user.profil');
     Route::put('/profil', [UserDashboardController::class, 'updateProfil'])->name('user.profil.update');
@@ -76,6 +82,7 @@ Route::post('/reset-password', [AdminPasswordResetController::class, 'resetPassw
 /* ---------- Dashboard admin (wajib login) ---------- */
 Route::prefix('admin')->name('admin.')->middleware('admin')->group(function () {
     Route::get('/', [DashboardController::class, 'index'])->name('dashboard');
+    Route::get('notifikasi', [NotificationController::class, 'index'])->name('notifikasi.index');
 
     Route::resource('lapangan', LapanganController::class)->except('show');
 
@@ -92,12 +99,21 @@ Route::prefix('admin')->name('admin.')->middleware('admin')->group(function () {
 
     Route::get('jadwal', [JadwalController::class, 'index'])->name('jadwal.index');
     Route::post('jadwal', [JadwalController::class, 'store'])->name('jadwal.store');
+    Route::post('jadwal/toggle', [JadwalController::class, 'toggle'])->name('jadwal.toggle');
+    Route::post('jadwal/reset', [JadwalController::class, 'reset'])->name('jadwal.reset');
     Route::delete('jadwal/{jadwal}', [JadwalController::class, 'destroy'])->name('jadwal.destroy');
 
     Route::get('pemesanan', [BookingController::class, 'index'])->name('pemesanan.index');
     Route::post('pemesanan/{booking}/konfirmasi', [BookingController::class, 'konfirmasi'])->name('pemesanan.konfirmasi');
     Route::post('pemesanan/{booking}/tolak', [BookingController::class, 'tolak'])->name('pemesanan.tolak');
     Route::post('pemesanan/{booking}/selesai', [BookingController::class, 'selesai'])->name('pemesanan.selesai');
+
+    Route::get('rekapan', [RekapanController::class, 'index'])->name('rekapan.index');
+    Route::get('rekapan/cetak', [RekapanController::class, 'cetak'])->name('rekapan.cetak');
+    Route::get('rekapan/export-pdf', [RekapanController::class, 'exportPdf'])->name('rekapan.pdf');
+    Route::get('rekapan/export-excel', [RekapanController::class, 'exportExcel'])->name('rekapan.excel');
+    Route::get('rekapan/reset', [RekapanController::class, 'resetForm'])->name('rekapan.reset.form');
+    Route::post('rekapan/reset', [RekapanController::class, 'resetExecute'])->middleware('throttle:10,1')->name('rekapan.reset.execute');
 
     Route::get('pembayaran', [PembayaranController::class, 'index'])->name('pembayaran.index');
     Route::put('pembayaran/pengaturan', [PembayaranController::class, 'updatePengaturan'])->name('pembayaran.pengaturan');
@@ -109,6 +125,9 @@ Route::prefix('admin')->name('admin.')->middleware('admin')->group(function () {
     Route::post('pelanggan', [PelangganController::class, 'store'])->name('pelanggan.store');
     Route::put('pelanggan/{member}', [PelangganController::class, 'update'])->name('pelanggan.update');
     Route::post('pelanggan/{member}/deposit', [PelangganController::class, 'deposit'])->name('pelanggan.deposit');
+    Route::post('langganan/sinkron', [PelangganController::class, 'sinkronMasaAktif'])->name('langganan.sinkron');
+    Route::put('langganan/{langganan}/jadwal', [PelangganController::class, 'ubahJadwalLangganan'])->name('langganan.ubah');
+    Route::post('langganan/{langganan}/aktifkan', [PelangganController::class, 'aktifkanKembaliLangganan'])->name('langganan.aktifkan');
     Route::post('langganan/{langganan}/batal', [PelangganController::class, 'batalLangganan'])->name('langganan.batal');
 
     Route::get('chat', [AdminChatController::class, 'index'])->name('chat.index');

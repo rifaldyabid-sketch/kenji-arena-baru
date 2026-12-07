@@ -8,9 +8,11 @@ return new class extends Migration
 {
     public function up(): void
     {
-        Schema::table('users', function (Blueprint $table) {
-            $table->dropUnique(['name']);
-        });
+        if (Schema::hasIndex('users', 'users_name_unique')) {
+            Schema::table('users', function (Blueprint $table) {
+                $table->dropUnique(['name']);
+            });
+        }
     }
 
     public function down(): void

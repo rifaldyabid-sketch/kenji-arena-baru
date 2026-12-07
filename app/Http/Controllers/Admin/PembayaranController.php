@@ -3,8 +3,11 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Models\Booking;
+use App\Models\Langganan;
+use App\Models\Member;
 use App\Models\Pembayaran;
-use App\Models\Setting;
+use App\Services\MemberService;
 use App\Support\PaymentConfig;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -13,19 +16,7 @@ class PembayaranController extends Controller
 {
     public function index(Request $request)
     {
-        $request->validate(['status' => 'nullable|in:menunggu,diverifikasi,ditolak']);
-
-        $query = Pembayaran::with(['booking.lapangan', 'verifikator'])->latest();
-
-        if ($request->filled('status')) {
-            $query->where('status', $request->query('status'));
-        }
-
-        $pembayaran = $query->paginate(15)->withQueryString();
-        $pengaturan = Setting::pluck('value', 'key');
-        $channels = PaymentConfig::channels();
-
-        return view('admin.pembayaran.index', compact('pembayaran', 'pengaturan', 'channels'));
+        return BookingController::renderUnifiedPage($request, 'pembayaran');
     }
 
     /**
@@ -84,7 +75,9 @@ class PembayaranController extends Controller
             'catatan' => 'nullable|string|max:500',
         ]);
 
-        DB::transaction(function () use ($request, $pembayaran, $data) {
+        $isMemberPayment = false;
+
+        DB::transaction(function () use ($request, $pembayaran, $data, &$isMemberPayment) {
             $pembayaran->update([
                 'jenis' => $data['jenis'],
                 'jumlah' => $data['jumlah'],
@@ -94,24 +87,54 @@ class PembayaranController extends Controller
                 'diverifikasi_at' => now(),
             ]);
 
-            if ($pembayaran->booking && $pembayaran->booking->status === 'menunggu') {
-                $pembayaran->booking->update(['status' => 'dikonfirmasi']);
+            if ($pembayaran->booking) {
+                if ($pembayaran->booking->langganan_id) {
+                    $isMemberPayment = true;
+                    $langganan = Langganan::find($pembayaran->booking->langganan_id);
+
+                    if ($langganan) {
+                        $langganan->update(['status' => 'aktif']);
+                        Member::whereKey($langganan->member_id)->update(['status' => 'aktif']);
+
+                        Booking::where('langganan_id', $langganan->id)
+                            ->whereIn('status', ['menunggu', 'dikonfirmasi'])
+                            ->update([
+                                'status' => 'dikonfirmasi',
+                                'updated_at' => now(),
+                            ]);
+                    }
+                } elseif ($pembayaran->booking->status === 'menunggu') {
+                    $pembayaran->booking->update(['status' => 'dikonfirmasi']);
+                }
             }
         });
 
-        return back()->with('sukses', 'Pembayaran dikonfirmasi. Status booking ikut diperbarui.');
+        $pesan = $isMemberPayment
+            ? 'Pembayaran member dikonfirmasi. Seluruh jadwal member selama 1 bulan otomatis terkunci (Tidak Tersedia untuk pengguna lain).'
+            : 'Pembayaran dikonfirmasi. Status booking ikut diperbarui.';
+
+        return back()->with('sukses', $pesan);
     }
 
     public function tolak(Request $request, Pembayaran $pembayaran)
     {
         $data = $request->validate(['catatan' => 'required|string|max:500']);
 
-        $pembayaran->update([
-            'status' => 'ditolak',
-            'catatan' => $data['catatan'],
-            'diverifikasi_oleh' => $request->user()->id,
-            'diverifikasi_at' => now(),
-        ]);
+        DB::transaction(function () use ($request, $pembayaran, $data) {
+            $pembayaran->update([
+                'status' => 'ditolak',
+                'catatan' => $data['catatan'],
+                'diverifikasi_oleh' => $request->user()->id,
+                'diverifikasi_at' => now(),
+            ]);
+
+            if ($pembayaran->booking?->langganan_id) {
+                $langganan = Langganan::find($pembayaran->booking->langganan_id);
+                if ($langganan && $langganan->status === 'aktif') {
+                    MemberService::batalkan($langganan);
+                }
+            }
+        });
 
         return back()->with('sukses', 'Bukti pembayaran ditolak.');
     }

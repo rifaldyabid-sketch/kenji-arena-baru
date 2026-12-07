@@ -35,4 +35,27 @@ class Langganan extends Model
     {
         return MemberService::HARI[$this->hari] ?? '-';
     }
+
+    public function isExpired(): bool
+    {
+        return $this->berakhir !== null && $this->berakhir->lt(now()->startOfDay());
+    }
+
+    public function isAktifSaatIni(): bool
+    {
+        return $this->status === 'aktif' && ! $this->isExpired();
+    }
+
+    public function labelStatus(): string
+    {
+        if ($this->isAktifSaatIni()) {
+            return 'Aktif';
+        }
+
+        if ($this->isExpired()) {
+            return 'Tidak Aktif (Berakhir)';
+        }
+
+        return 'Tidak Aktif (Dibatalkan)';
+    }
 }
