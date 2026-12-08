@@ -8,6 +8,7 @@ use App\Models\Galeri;
 use App\Models\Lapangan;
 use App\Models\Setting;
 use App\Services\BookingService;
+use App\Support\Fmt;
 use App\Support\PaymentConfig;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -29,7 +30,7 @@ class HomeController extends Controller
 
         $path = Setting::get('background_hero');
         $backgroundUrl = ($path && Storage::disk('public')->exists($path))
-            ? Storage::disk('public')->url($path)
+            ? Fmt::mediaUrl($path)
             : null;
 
         $galeri = Schema::hasTable('galeris')
@@ -59,6 +60,17 @@ class HomeController extends Controller
             'daftar' => $daftar,
             'kategoriAktif' => $kategori,
             'kategoriList' => Galeri::KATEGORI,
+        ]);
+    }
+
+    /** Sajikan file media publik langsung dari storage agar tetap tampil walau symlink /storage diblokir hosting. */
+    public function media(string $folder, string $filename)
+    {
+        $path = $folder.'/'.$filename;
+        abort_if(str_contains($filename, '..') || ! Storage::disk('public')->exists($path), 404);
+
+        return response()->file(Storage::disk('public')->path($path), [
+            'Cache-Control' => 'public, max-age=86400',
         ]);
     }
 

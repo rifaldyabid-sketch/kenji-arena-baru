@@ -61,7 +61,7 @@ class Event extends Model
 
     public function posterUrl(): ?string
     {
-        return $this->poster ? Storage::disk('public')->url($this->poster) : null;
+        return $this->poster ? \App\Support\Fmt::mediaUrl($this->poster) : null;
     }
 
     public function jumlahTerdaftar(): int

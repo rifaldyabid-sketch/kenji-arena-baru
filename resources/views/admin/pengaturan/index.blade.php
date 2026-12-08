@@ -11,7 +11,7 @@
             <label class="form-label" for="background">Background hero (gambar, JPG/PNG, maks 5MB)</label>
             @if (! empty($pengaturan['background_hero']))
                 <div class="mb-2">
-                    <img src="{{ \Illuminate\Support\Facades\Storage::disk('public')->url($pengaturan['background_hero']) }}" alt="" style="width:260px;height:110px;object-fit:cover" class="rounded border">
+                    <img src="{{ \App\Support\Fmt::mediaUrl($pengaturan['background_hero']) }}" alt="" style="width:260px;height:110px;object-fit:cover" class="rounded border">
                 </div>
                 <div class="form-check mb-2">
                     <input class="form-check-input" type="checkbox" id="hapus_background" name="hapus_background" value="1">

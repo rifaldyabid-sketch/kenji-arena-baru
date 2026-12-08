@@ -38,7 +38,7 @@
             </div>
             @if (! empty($pengaturan['qris_gambar']))
                 <div class="col-12 d-flex align-items-center gap-3 flex-wrap">
-                    <img src="{{ \Illuminate\Support\Facades\Storage::disk('public')->url($pengaturan['qris_gambar']) }}" alt="QRIS" style="width:120px;height:120px;object-fit:contain" class="rounded border bg-white p-1">
+                    <img src="{{ \App\Support\Fmt::mediaUrl($pengaturan['qris_gambar']) }}" alt="QRIS" style="width:120px;height:120px;object-fit:contain" class="rounded border bg-white p-1">
                     <div class="form-check">
                         <input class="form-check-input" type="checkbox" id="hapus_qris" name="hapus_qris" value="1">
                         <label class="form-check-label small" for="hapus_qris">Hapus gambar QRIS saat ini</label>

@@ -48,4 +48,18 @@ class Fmt
 
         return $url;
     }
+
+    /** URL publik untuk file media di storage (tidak bergantung symlink /storage di hosting). */
+    public static function mediaUrl(?string $path): ?string
+    {
+        $relative = ltrim(trim((string) $path), '/');
+        if ($relative === '' || ! str_contains($relative, '/')) {
+            return null;
+        }
+
+        $fullPath = storage_path('app/public/'.$relative);
+        $version = is_file($fullPath) ? '?v='.filemtime($fullPath) : '';
+
+        return '/media/'.$relative.$version;
+    }
 }

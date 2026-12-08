@@ -26,15 +26,7 @@ class Galeri extends Model
 
     public function fotoUrl(): ?string
     {
-        if (! $this->foto) {
-            return null;
-        }
-
-        $relative = ltrim($this->foto, '/');
-        $fullPath = storage_path('app/public/'.$relative);
-        $version = is_file($fullPath) ? '?v='.filemtime($fullPath) : '';
-
-        return '/storage/'.$relative.$version;
+        return \App\Support\Fmt::mediaUrl($this->foto);
     }
 
     public function labelKategori(): string

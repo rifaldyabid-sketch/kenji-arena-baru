@@ -139,7 +139,7 @@ class PaymentConfig
             'transfer_bank' => $banks,
             'qris' => [
                 'merchant' => trim((string) $settings->get('qris_nama_merchant', '')),
-                'gambar_url' => $qrisExists ? '/storage/'.ltrim($qrisPath, '/') : null,
+                'gambar_url' => $qrisExists ? Fmt::mediaUrl($qrisPath) : null,
                 'tersedia' => $qrisExists,
             ],
             'ewallet' => $ewallets,
