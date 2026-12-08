@@ -127,13 +127,17 @@
         const counts = data.counts || {};
         const items = Array.isArray(data.items) ? data.items : [];
 
+        const lapanganCounts = data.lapangan_counts || {};
+        const totalLapanganAktif = Object.values(lapanganCounts).reduce(function (sum, v) {
+            return sum + Number(v || 0);
+        }, 0);
+
         setBadge(bellBadge, counts.total);
-        setBadge(navBadges.booking, Number(counts.booking || 0) + Number(counts.pembayaran || 0));
+        setBadge(navBadges.booking, Math.max(Number(counts.booking || 0) + Number(counts.pembayaran || 0), totalLapanganAktif));
         setBadge(navBadges.pembayaran, counts.pembayaran);
         setBadge(navBadges.event, counts.event);
         setBadge(navBadges.chat, counts.chat);
 
-        const lapanganCounts = data.lapangan_counts || {};
         document.querySelectorAll('[data-lapangan-badge]').forEach(function (el) {
             const lapId = el.dataset.lapanganBadge;
             setBadge(el, lapanganCounts[lapId] || 0);

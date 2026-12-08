@@ -52,8 +52,10 @@
                     ];
                     $notifCounts = $notifSummary['counts'];
                     $notifItems = $notifSummary['items'];
+                    $lapanganAktifTotal = array_sum($notifSummary['lapangan_counts'] ?? []);
+                    $pemesananBadgeCount = max(($notifCounts['booking'] ?? 0) + ($notifCounts['pembayaran'] ?? 0), $lapanganAktifTotal);
                     $badgeByRoute = [
-                        'admin.pemesanan.index' => ['id' => 'nav-booking-badge', 'count' => ($notifCounts['booking'] ?? 0) + ($notifCounts['pembayaran'] ?? 0), 'class' => 'bg-warning text-dark'],
+                        'admin.pemesanan.index' => ['id' => 'nav-booking-badge', 'count' => $pemesananBadgeCount, 'class' => 'bg-danger text-white shadow-sm'],
                         'admin.event.index' => ['id' => 'nav-event-badge', 'count' => $notifCounts['event'] ?? 0, 'class' => 'bg-success'],
                         'admin.chat.index' => ['id' => 'nav-chat-badge', 'count' => $notifCounts['chat'] ?? 0, 'class' => 'bg-primary'],
                     ];
