@@ -26,7 +26,7 @@
     <h2 class="h5 fw-bold mb-3">Booking terbaru</h2>
     <div class="table-responsive">
         <table class="table align-middle mb-0">
-            <thead><tr><th>Kode</th><th>Pelanggan</th><th>Lapangan</th><th>Tanggal</th><th>Jam</th><th>Status</th><th class="text-end">Aksi</th></tr></thead>
+            <thead><tr><th>Kode</th><th>Pelanggan</th><th>Lapangan</th><th>Tanggal</th><th>Jam Booking</th><th>Status</th><th class="text-end">Aksi</th></tr></thead>
             <tbody>
                 @forelse ($terbaru as $b)
                     @php
