@@ -27,9 +27,14 @@ class Pembayaran extends Model
         return $this->belongsTo(User::class, 'diverifikasi_oleh');
     }
 
+    public function buktiAda(): bool
+    {
+        return (bool) ($this->bukti && Storage::disk('public')->exists($this->bukti));
+    }
+
     public function buktiUrl(): ?string
     {
-        return $this->bukti ? route('admin.pembayaran.bukti', $this) : null;
+        return $this->buktiAda() ? route('admin.pembayaran.bukti', $this) : null;
     }
 
     public function labelMetode(): string

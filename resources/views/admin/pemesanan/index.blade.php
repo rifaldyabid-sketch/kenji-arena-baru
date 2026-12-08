@@ -158,6 +158,8 @@
                                 <div>
                                     @if ($p->buktiUrl())
                                         <a href="{{ $p->buktiUrl() }}" target="_blank" rel="noopener">Lihat bukti</a>
+                                    @elseif ($p->bukti)
+                                        <span class="small text-secondary" title="File bukti berasal dari server lokal/lama dan belum ada di server ini">File bukti tidak ada di server</span>
                                     @elseif ($p->metode === 'tunai')
                                         <span class="small text-secondary">Bayar langsung di kasir</span>
                                     @else
