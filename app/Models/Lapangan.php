@@ -9,7 +9,7 @@ class Lapangan extends Model
 {
     protected $table = 'lapangan';
 
-    protected $fillable = ['nama', 'foto', 'fasilitas', 'tarif_per_jam', 'status', 'segera_hadir'];
+    protected $fillable = ['nama', 'alamat', 'foto', 'fasilitas', 'tarif_per_jam', 'status', 'segera_hadir'];
 
     protected $casts = ['segera_hadir' => 'boolean'];
 

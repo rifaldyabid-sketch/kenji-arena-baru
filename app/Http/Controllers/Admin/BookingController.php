@@ -4,8 +4,8 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\Booking;
+use App\Models\Lapangan;
 use App\Models\Pembayaran;
-use App\Models\Setting;
 use App\Support\PaymentConfig;
 use Illuminate\Http\Request;
 
@@ -26,12 +26,29 @@ class BookingController extends Controller
             'status' => 'nullable|in:menunggu,dikonfirmasi,ditolak,selesai,diverifikasi',
             'status_bayar' => 'nullable|in:menunggu,diverifikasi,ditolak',
             'tanggal' => 'nullable|date',
+            'lapangan_id' => 'nullable|integer|exists:lapangan,id',
         ]);
 
-        // Query terpadu berbasis Booking reguler (baik yang sudah maupun belum unggah bukti bayar)
+        $lapanganList = Lapangan::orderBy('id')->get();
+        $lapanganAktifId = $request->filled('lapangan_id')
+            ? (int) $request->query('lapangan_id')
+            : ($lapanganList->first()?->id);
+        $lapanganAktif = $lapanganList->firstWhere('id', $lapanganAktifId);
+
+        // Hitung jumlah booking aktif (menunggu / dikonfirmasi, belum selesai) per lapangan untuk notification badge di tab lapangan
+        $menungguPerLapangan = [];
+        foreach ($lapanganList as $lap) {
+            $menungguPerLapangan[$lap->id] = Booking::whereNull('langganan_id')
+                ->where('lapangan_id', $lap->id)
+                ->whereIn('status', ['menunggu', 'dikonfirmasi'])
+                ->count();
+        }
+
+        // Query terpadu berbasis Booking reguler khusus untuk lapangan yang dipilih
         $statusFilter = $request->query('status_bayar') ?: $request->query('status');
         $bookingQuery = Booking::with(['lapangan', 'pembayaran.verifikator'])
             ->whereNull('langganan_id')
+            ->when($lapanganAktifId !== null, fn ($q) => $q->where('lapangan_id', $lapanganAktifId))
             ->latest();
 
         if ($statusFilter === 'menunggu') {
@@ -63,8 +80,9 @@ class BookingController extends Controller
             ->filter()
             ->values();
 
-        $pengaturan = Setting::pluck('value', 'key');
-        $channels = PaymentConfig::channels();
+        // Pengaturan rekening bank, QRIS, e-wallet, & tunai terpisah sesuai lapangan yang aktif
+        $pengaturan = PaymentConfig::settingsFor($lapanganAktifId);
+        $channels = PaymentConfig::channels($lapanganAktifId);
 
         $bookingStatus = $statusFilter;
         $paymentStatus = $statusFilter;
@@ -82,7 +100,11 @@ class BookingController extends Controller
             'bookingStatus',
             'paymentStatus',
             'bookingMenungguCount',
-            'pembayaranMenungguCount'
+            'pembayaranMenungguCount',
+            'lapanganList',
+            'lapanganAktif',
+            'lapanganAktifId',
+            'menungguPerLapangan'
         ));
     }
 

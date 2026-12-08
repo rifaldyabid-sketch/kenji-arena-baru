@@ -9,7 +9,7 @@
             <div>
                 <span class="hero-badge mb-2">CEK KETERSEDIAAN REAL-TIME</span>
                 <h1 class="section-title mb-1">Jadwal <span>Lapangan</span></h1>
-                <p class="text-secondary mb-0">Pilih tanggal pada kalender di bawah. Jam yang sudah dibooking atau ditutup otomatis tampil sebagai <strong>Tidak Tersedia</strong>.</p>
+                <p class="text-secondary mb-0">Pilih tanggal pada kalender di bawah. Jam yang sudah dibooking atau ditutup otomatis tampil sebagai <strong class="text-danger">Booked</strong>.</p>
             </div>
             <a href="{{ auth()->check() ? route('jadwal') : route('daftar') }}" class="btn btn-kenji">
                 Booking Lapangan
@@ -39,7 +39,7 @@
                         </div>
                         <div class="d-flex flex-wrap gap-2 align-items-center small">
                             <span class="slot slot-tersedia">Tersedia</span>
-                            <span class="slot slot-dipesan">Tidak Tersedia</span>
+                            <span class="slot slot-dipesan">Booked</span>
                         </div>
                     </div>
 

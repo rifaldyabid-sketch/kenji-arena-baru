@@ -54,15 +54,15 @@ class ScheduleAvailabilityTest extends TestCase
             ->assertSee('Jadwal Lapangan')
             ->assertSee(route('jadwal.publik'));
 
-        // Halaman Jadwal Lapangan publik menampilkan status Tidak Tersedia untuk jam yang dibooking
+        // Halaman Jadwal Lapangan publik menampilkan status Booked untuk jam yang dibooking
         $this->get(route('jadwal.publik', ['tanggal' => $tanggal]))
             ->assertOk()
             ->assertSee('Jadwal')
-            ->assertSee('Tidak Tersedia')
+            ->assertSee('Booked')
             ->assertSee('Tersedia')
-            ->assertDontSee('Dipesan');
+            ->assertDontSee('Tidak Tersedia');
 
-        // Di halaman jadwal panel (setelah login) juga tampil Tidak Tersedia
+        // Di halaman jadwal panel (setelah login) juga tampil Booked
         $user = User::create([
             'name' => 'Pelanggan Cek',
             'email' => 'cek.jadwal@example.com',
@@ -74,7 +74,7 @@ class ScheduleAvailabilityTest extends TestCase
         $this->actingAs($user)
             ->get(route('jadwal', ['tanggal' => $tanggal]))
             ->assertOk()
-            ->assertSee('Tidak Tersedia')
-            ->assertDontSee('Dipesan');
+            ->assertSee('Booked')
+            ->assertDontSee('Tidak Tersedia');
     }
 }

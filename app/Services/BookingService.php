@@ -169,7 +169,7 @@ class BookingService
     {
         return match ($status) {
             'tersedia' => 'Tersedia',
-            'dipesan', 'ditutup' => 'Tidak Tersedia',
+            'dipesan', 'ditutup' => 'Booked',
             default => ucfirst($status),
         };
     }

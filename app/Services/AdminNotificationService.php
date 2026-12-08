@@ -24,7 +24,6 @@ class AdminNotificationService
         $counts = [
             'booking' => 0,
             'pembayaran' => 0,
-            'member' => 0,
             'event' => 0,
             'chat' => 0,
         ];
@@ -52,7 +51,7 @@ class AdminNotificationService
                     'subtitle' => "{$booking->nama_pelanggan} • {$lapangan} ({$jam})",
                     'time_ago' => $booking->created_at?->diffForHumans() ?? 'Baru saja',
                     'timestamp' => $booking->created_at?->timestamp ?? 0,
-                    'url' => route('admin.pemesanan.index', ['status' => 'menunggu']),
+                    'url' => route('admin.pemesanan.index', ['lapangan_id' => $booking->lapangan_id, 'status_bayar' => 'menunggu']),
                 ];
             }
         }
@@ -62,7 +61,7 @@ class AdminNotificationService
                 ->whereHas('booking', fn ($q) => $q->whereNull('langganan_id'))
                 ->count();
 
-            $pembayarans = Pembayaran::with('booking:id,kode,nama_pelanggan,langganan_id')
+            $pembayarans = Pembayaran::with('booking:id,kode,nama_pelanggan,langganan_id,lapangan_id')
                 ->where('status', 'menunggu')
                 ->whereHas('booking', fn ($q) => $q->whereNull('langganan_id'))
                 ->latest()
@@ -80,34 +79,7 @@ class AdminNotificationService
                     'subtitle' => $nama.' • '.Fmt::rupiah($bayar->jumlah).' ('.$bayar->labelMetode().')',
                     'time_ago' => $bayar->created_at?->diffForHumans() ?? 'Baru saja',
                     'timestamp' => $bayar->created_at?->timestamp ?? 0,
-                    'url' => route('admin.pemesanan.index', ['tab' => 'pembayaran', 'status_bayar' => 'menunggu']),
-                ];
-            }
-
-            // Notifikasi pembayaran member masuk khusus ke menu Member
-            $counts['member'] = Pembayaran::where('status', 'menunggu')
-                ->whereHas('booking', fn ($q) => $q->whereNotNull('langganan_id'))
-                ->count();
-
-            $memberPays = Pembayaran::with('booking.langganan:id,kode')
-                ->where('status', 'menunggu')
-                ->whereHas('booking', fn ($q) => $q->whereNotNull('langganan_id'))
-                ->latest()
-                ->limit(5)
-                ->get();
-
-            foreach ($memberPays as $mp) {
-                $nama = $mp->booking?->nama_pelanggan ?? 'Member';
-                $kodeLg = $mp->booking?->langganan?->kode ?? $mp->booking?->kode ?? '#'.$mp->booking_id;
-                $items[] = [
-                    'key' => 'member-pay-'.$mp->id,
-                    'type' => 'event',
-                    'label' => 'Member',
-                    'title' => 'Pendaftaran Member '.$kodeLg,
-                    'subtitle' => $nama.' • '.Fmt::rupiah($mp->jumlah).' ('.$mp->labelMetode().')',
-                    'time_ago' => $mp->created_at?->diffForHumans() ?? 'Baru saja',
-                    'timestamp' => $mp->created_at?->timestamp ?? 0,
-                    'url' => route('admin.pelanggan.index'),
+                    'url' => route('admin.pemesanan.index', ['lapangan_id' => $bayar->booking?->lapangan_id, 'status_bayar' => 'menunggu']),
                 ];
             }
         }
@@ -188,11 +160,23 @@ class AdminNotificationService
         usort($items, fn (array $a, array $b) => $b['timestamp'] <=> $a['timestamp']);
         $items = array_slice($items, 0, $limit);
 
-        $total = $counts['booking'] + $counts['pembayaran'] + $counts['member'] + $counts['event'] + $counts['chat'];
+        $total = $counts['booking'] + $counts['pembayaran'] + $counts['event'] + $counts['chat'];
         $counts['total'] = $total;
+
+        $lapanganCounts = [];
+        if (Schema::hasTable('bookings')) {
+            $lapanganCounts = Booking::whereNull('langganan_id')
+                ->whereIn('status', ['menunggu', 'dikonfirmasi'])
+                ->selectRaw('lapangan_id, COUNT(*) as total')
+                ->groupBy('lapangan_id')
+                ->pluck('total', 'lapangan_id')
+                ->map(fn ($v) => (int) $v)
+                ->all();
+        }
 
         return [
             'counts' => $counts,
+            'lapangan_counts' => $lapanganCounts,
             'items' => $items,
             'latest_key' => $items[0]['key'] ?? '',
         ];

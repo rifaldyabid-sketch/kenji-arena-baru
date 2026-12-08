@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\ChatMessage;
 use App\Models\ChatThread;
+use App\Models\Setting;
 use App\Models\User;
 use App\Services\BookingService;
 use App\Services\ChatService;
@@ -67,7 +68,24 @@ class ChatController extends Controller
             'otherLastReadId' => $payload['other_last_read_id'],
             'pelangganTanpaThread' => $pelangganTanpaThread,
             'totalUnread' => ChatService::unreadCountForUser($request->user()),
+            'whatsappAdmin' => (string) Setting::get('telepon', ''),
         ]);
+    }
+
+    public function updateWhatsapp(Request $request)
+    {
+        $data = $request->validate([
+            'telepon' => 'nullable|string|max:30',
+        ], [
+            'telepon.max' => 'Nomor WhatsApp maksimal 30 karakter.',
+        ]);
+
+        $telepon = trim((string) ($data['telepon'] ?? ''));
+        Setting::set('telepon', $telepon);
+
+        return back()->with('sukses', $telepon !== ''
+            ? 'Nomor WhatsApp Admin berhasil disimpan ('.$telepon.').'
+            : 'Nomor WhatsApp Admin berhasil dikosongkan.');
     }
 
     public function threads(Request $request)

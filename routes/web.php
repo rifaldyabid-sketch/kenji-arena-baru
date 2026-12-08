@@ -4,6 +4,7 @@ use App\Http\Controllers\Admin\BookingController;
 use App\Http\Controllers\Admin\ChatController as AdminChatController;
 use App\Http\Controllers\Admin\DashboardController;
 use App\Http\Controllers\Admin\EventController as AdminEventController;
+use App\Http\Controllers\Admin\GaleriController as AdminGaleriController;
 use App\Http\Controllers\Admin\JadwalController;
 use App\Http\Controllers\Admin\LapanganController;
 use App\Http\Controllers\Admin\LaporanController;
@@ -29,12 +30,12 @@ Route::get('/jadwal-lapangan', [HomeController::class, 'jadwalLapangan'])->name(
 Route::middleware('booking.auth')->group(function () {
     Route::get('/jadwal', [HomeController::class, 'jadwal'])->name('jadwal');
     Route::post('/booking', [HomeController::class, 'simpanBooking'])->middleware('throttle:20,1')->name('booking.simpan');
-    Route::post('/member/ajukan', [MemberController::class, 'ajukan'])->middleware('throttle:10,1')->name('member.ajukan');
 });
 Route::get('/status', [HomeController::class, 'status'])->middleware('throttle:30,1')->name('status');
 Route::post('/status/bukti', [HomeController::class, 'uploadBukti'])->middleware('throttle:15,1')->name('status.bukti');
 
 Route::get('/event', [CustomerEventController::class, 'index'])->name('event.index');
+Route::get('/galeri', [HomeController::class, 'galeri'])->name('galeri.index');
 
 /* ---------- Panel pengguna (wajib login role pelanggan) ---------- */
 Route::middleware('pelanggan')->group(function () {
@@ -44,7 +45,6 @@ Route::middleware('pelanggan')->group(function () {
         ->middleware('throttle:30,1')
         ->name('event.register');
     Route::get('/dashboard', [UserDashboardController::class, 'index'])->name('user.dashboard');
-    Route::get('/member', [MemberController::class, 'index'])->name('user.member.index');
     Route::get('/notifikasi', [CustomerNotificationController::class, 'index'])->name('user.notifikasi.index');
     Route::post('/notifikasi/baca', [CustomerNotificationController::class, 'markRead'])->name('user.notifikasi.read');
     Route::get('/bookingan', [UserDashboardController::class, 'bookingan'])->name('user.bookingan');
@@ -122,16 +122,8 @@ Route::prefix('admin')->name('admin.')->middleware('admin')->group(function () {
     Route::post('pembayaran/{pembayaran}/verifikasi', [PembayaranController::class, 'verifikasi'])->name('pembayaran.verifikasi');
     Route::post('pembayaran/{pembayaran}/tolak', [PembayaranController::class, 'tolak'])->name('pembayaran.tolak');
 
-    Route::get('pelanggan', [PelangganController::class, 'index'])->name('pelanggan.index');
-    Route::post('pelanggan', [PelangganController::class, 'store'])->name('pelanggan.store');
-    Route::put('pelanggan/{member}', [PelangganController::class, 'update'])->name('pelanggan.update');
-    Route::post('pelanggan/{member}/deposit', [PelangganController::class, 'deposit'])->name('pelanggan.deposit');
-    Route::post('langganan/sinkron', [PelangganController::class, 'sinkronMasaAktif'])->name('langganan.sinkron');
-    Route::put('langganan/{langganan}/jadwal', [PelangganController::class, 'ubahJadwalLangganan'])->name('langganan.ubah');
-    Route::post('langganan/{langganan}/aktifkan', [PelangganController::class, 'aktifkanKembaliLangganan'])->name('langganan.aktifkan');
-    Route::post('langganan/{langganan}/batal', [PelangganController::class, 'batalLangganan'])->name('langganan.batal');
-
     Route::get('chat', [AdminChatController::class, 'index'])->name('chat.index');
+    Route::put('chat/whatsapp', [AdminChatController::class, 'updateWhatsapp'])->name('chat.whatsapp.update');
     Route::get('chat/threads', [AdminChatController::class, 'threads'])->name('chat.threads');
     Route::get('chat/unread', [AdminChatController::class, 'unread'])->name('chat.unread');
     Route::post('chat/mulai', [AdminChatController::class, 'start'])->name('chat.start');
@@ -155,6 +147,11 @@ Route::prefix('admin')->name('admin.')->middleware('admin')->group(function () {
     Route::get('laporan', [LaporanController::class, 'index'])->name('laporan.index');
 
     Route::resource('users', UserController::class)->only(['index', 'store', 'update', 'destroy']);
+
+    Route::get('peraturan', [PengaturanController::class, 'peraturan'])->name('peraturan.index');
+    Route::put('peraturan', [PengaturanController::class, 'updatePeraturan'])->name('peraturan.update');
+
+    Route::resource('galeri', AdminGaleriController::class)->only(['index', 'store', 'update', 'destroy']);
 
     Route::get('pengaturan', [PengaturanController::class, 'index'])->name('pengaturan.index');
     Route::put('pengaturan', [PengaturanController::class, 'update'])->name('pengaturan.update');

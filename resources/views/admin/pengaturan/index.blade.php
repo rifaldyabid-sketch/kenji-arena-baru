@@ -51,6 +51,7 @@
         <div class="col-md-6">
             <label class="form-label" for="telepon">Telepon / WhatsApp</label>
             <input type="text" id="telepon" name="telepon" class="form-control" value="{{ old('telepon', $pengaturan['telepon'] ?? '') }}">
+            <div class="small text-secondary mt-1">Digunakan otomatis untuk tombol <strong>Hubungi Admin</strong> langsung ke WhatsApp (contoh: 082268693899).</div>
         </div>
         <div class="col-12">
             <label class="form-label" for="alamat">Alamat (bagian Lokasi)</label>
@@ -59,6 +60,11 @@
         <div class="col-12">
             <label class="form-label" for="fasilitas">Fasilitas (satu baris satu fasilitas)</label>
             <textarea id="fasilitas" name="fasilitas" class="form-control" rows="6">{{ old('fasilitas', $pengaturan['fasilitas'] ?? '') }}</textarea>
+        </div>
+        <div class="col-12">
+            <label class="form-label" for="peraturan">Peraturan Lapangan (satu baris satu aturan)</label>
+            <textarea id="peraturan" name="peraturan" class="form-control" rows="6" placeholder="Tulis satu aturan per baris, contoh:&#10;Wajib menggunakan sepatu futsal.&#10;Dilarang merokok di area lapangan.">{{ old('peraturan', $pengaturan['peraturan'] ?? '') }}</textarea>
+            <div class="small text-secondary mt-1">Aturan yang diisi di sini otomatis tampil di bagian <strong>Peraturan Lapangan</strong> pada Beranda dan halaman Booking.</div>
         </div>
 
         <hr class="my-3">

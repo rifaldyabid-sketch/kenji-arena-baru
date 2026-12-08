@@ -16,7 +16,6 @@
     const navBadges = {
         booking: document.getElementById('nav-booking-badge'),
         pembayaran: document.getElementById('nav-pembayaran-badge'),
-        member: document.getElementById('nav-member-badge'),
         event: document.getElementById('nav-event-badge'),
         chat: document.getElementById('nav-chat-badge'),
     };
@@ -131,9 +130,14 @@
         setBadge(bellBadge, counts.total);
         setBadge(navBadges.booking, Number(counts.booking || 0) + Number(counts.pembayaran || 0));
         setBadge(navBadges.pembayaran, counts.pembayaran);
-        setBadge(navBadges.member, counts.member);
         setBadge(navBadges.event, counts.event);
         setBadge(navBadges.chat, counts.chat);
+
+        const lapanganCounts = data.lapangan_counts || {};
+        document.querySelectorAll('[data-lapangan-badge]').forEach(function (el) {
+            const lapId = el.dataset.lapanganBadge;
+            setBadge(el, lapanganCounts[lapId] || 0);
+        });
 
         if (countTotalEl) {
             countTotalEl.textContent = (counts.total || 0) > 0

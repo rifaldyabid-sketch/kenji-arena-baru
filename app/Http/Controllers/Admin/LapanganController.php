@@ -72,6 +72,7 @@ class LapanganController extends Controller
     {
         $data = $request->validate([
             'nama' => 'required|string|max:100',
+            'alamat' => 'nullable|string|max:255',
             'fasilitas' => 'nullable|string|max:500',
             'tarif_per_jam' => 'required|integer|min:0',
             'status' => 'required|in:aktif,nonaktif',

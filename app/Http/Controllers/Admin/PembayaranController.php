@@ -65,11 +65,20 @@ class PembayaranController extends Controller
      */
     public function updatePengaturan(Request $request)
     {
-        $data = $request->validate(PaymentConfig::validationRules());
+        $rules = array_merge(PaymentConfig::validationRules(), [
+            'lapangan_id' => 'nullable|integer|exists:lapangan,id',
+        ]);
+        $data = $request->validate($rules);
+        $lapanganId = isset($data['lapangan_id']) ? (int) $data['lapangan_id'] : null;
 
-        PaymentConfig::saveFromRequest($request, $data);
+        PaymentConfig::saveFromRequest($request, $data, $lapanganId);
 
-        return back()->with('sukses', 'Pengaturan bank & metode pembayaran disimpan.');
+        $namaLapangan = $lapanganId ? \App\Models\Lapangan::whereKey($lapanganId)->value('nama') : null;
+        $pesan = $namaLapangan
+            ? "Pengaturan bank & metode pembayaran untuk {$namaLapangan} berhasil disimpan."
+            : 'Pengaturan bank & metode pembayaran disimpan.';
+
+        return back()->with('sukses', $pesan);
     }
 
     /**

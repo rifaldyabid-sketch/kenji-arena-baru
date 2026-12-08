@@ -1,7 +1,7 @@
 @extends('layouts.admin')
 
 @section('judul', 'Jadwal & Ketersediaan Lapangan')
-@section('subjudul', 'Atur slot jam menjadi Tersedia atau Tidak Tersedia, atau reset seluruh jadwal pada tanggal tertentu.')
+@section('subjudul', 'Atur slot jam menjadi Tersedia atau Booked, atau reset seluruh jadwal pada tanggal tertentu.')
 
 @section('konten')
 {{-- Bar Aksi Reset Cepat untuk Tanggal Terpilih --}}
@@ -24,7 +24,7 @@
                 <input type="hidden" name="mode" value="reset_semua">
                 <button type="submit" class="btn btn-sm btn-warning">Reset Jadwal Tanggal Ini</button>
             </form>
-            <form method="POST" action="{{ route('admin.jadwal.reset') }}" onsubmit="return confirm('Tutup lapangan seharian (semua jam menjadi Tidak Tersedia) pada tanggal ini?')">
+            <form method="POST" action="{{ route('admin.jadwal.reset') }}" onsubmit="return confirm('Tutup lapangan seharian (semua jam menjadi Booked) pada tanggal ini?')">
                 @csrf
                 <input type="hidden" name="tanggal" value="{{ $tanggal }}">
                 <input type="hidden" name="mode" value="tutup_seharian">
@@ -52,11 +52,11 @@
             <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
                 <div>
                     <h2 class="h6 fw-bold mb-0">Kontrol Slot Per Jam (1-Klik)</h2>
-                    <div class="small text-secondary">Klik tombol pada jam tertentu untuk langsung mengubah status Tersedia / Tidak Tersedia.</div>
+                    <div class="small text-secondary">Klik tombol pada jam tertentu untuk langsung mengubah status Tersedia / Booked.</div>
                 </div>
                 <div class="d-flex gap-2 small">
                     <span class="slot slot-tersedia">Tersedia</span>
-                    <span class="slot slot-dipesan">Tidak Tersedia</span>
+                    <span class="slot slot-dipesan">Booked</span>
                 </div>
             </div>
 
@@ -148,7 +148,7 @@
         <div class="col-md-3">
             <label class="form-label" for="st">Status</label>
             <select id="st" name="status" class="form-select form-select-sm" required>
-                <option value="ditutup">Tidak Tersedia (Ditutup)</option>
+                <option value="ditutup">Booked (Ditutup)</option>
                 <option value="tersedia">Tersedia (Jadwal khusus)</option>
             </select>
         </div>
@@ -175,7 +175,7 @@
                     <tr>
                         <td>{{ $j->lapangan->nama }}</td>
                         <td>{{ \App\Support\Fmt::jam($j->jam_mulai) }} – {{ \App\Support\Fmt::jam($j->jam_selesai) }}</td>
-                        <td><span class="badge {{ $j->status === 'ditutup' ? 'bg-danger' : 'bg-success' }}">{{ $j->status === 'ditutup' ? 'Tidak Tersedia' : 'Tersedia' }}</span></td>
+                        <td><span class="badge {{ $j->status === 'ditutup' ? 'bg-danger' : 'bg-success' }}">{{ $j->status === 'ditutup' ? 'Booked' : 'Tersedia' }}</span></td>
                         <td class="small text-secondary">{{ $j->keterangan }}</td>
                         <td class="text-end">
                             <form method="POST" action="{{ route('admin.jadwal.destroy', $j) }}" onsubmit="return confirm('Hapus penutupan jadwal ini agar kembali Tersedia?')">

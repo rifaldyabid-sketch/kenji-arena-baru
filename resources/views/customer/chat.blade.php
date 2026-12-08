@@ -14,7 +14,18 @@
                 <div class="small text-secondary">Layanan Pelanggan &bull; Diperbarui otomatis</div>
             </div>
         </div>
-        <a href="{{ route('user.bookingan') }}" class="btn btn-sm btn-outline-primary">Bookingan Saya</a>
+        <div class="d-flex align-items-center gap-2">
+            @php
+                $waDirectUrl = \App\Support\Fmt::whatsappUrl(
+                    $site->get('telepon'),
+                    'Halo Admin '.$site->get('nama_brand', 'Kenji Arena').', saya ingin bertanya mengenai booking lapangan.'
+                );
+            @endphp
+            @if ($waDirectUrl)
+                <a href="{{ $waDirectUrl }}" target="_blank" rel="noopener noreferrer" class="btn btn-sm btn-success">Hubungi via WhatsApp</a>
+            @endif
+            <a href="{{ route('user.bookingan') }}" class="btn btn-sm btn-outline-primary">Bookingan Saya</a>
+        </div>
     </div>
 
     {{-- Daftar Pesan --}}

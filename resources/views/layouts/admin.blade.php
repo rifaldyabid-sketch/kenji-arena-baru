@@ -36,8 +36,9 @@
                         ['admin.rekapan.index', 'Laporan pendapatan', 'Laporan Pendapatan'],
                         ['admin.lapangan.index', 'Kelola lapangan', 'Lapangan'],
                         ['admin.jadwal.index', 'Jadwal & tutup lapangan', 'Jadwal'],
-                        ['admin.pelanggan.index', 'Kelola member', 'Member'],
+                        ['admin.peraturan.index', 'Kelola peraturan lapangan', 'Peraturan'],
                         ['admin.event.index', 'Kelola event & turnamen', 'Event'],
+                        ['admin.galeri.index', 'Kelola galeri foto', 'Galeri'],
                         ['admin.chat.index', 'Chat pelanggan', 'Chat Pelanggan'],
                         ['admin.users.index', 'Kelola akun pengguna', 'Kelola Pengguna'],
                         ['admin.pengaturan.index', 'Pengaturan website', 'Pengaturan'],
@@ -53,7 +54,6 @@
                     $notifItems = $notifSummary['items'];
                     $badgeByRoute = [
                         'admin.pemesanan.index' => ['id' => 'nav-booking-badge', 'count' => ($notifCounts['booking'] ?? 0) + ($notifCounts['pembayaran'] ?? 0), 'class' => 'bg-warning text-dark'],
-                        'admin.pelanggan.index' => ['id' => 'nav-member-badge', 'count' => $notifCounts['member'] ?? 0, 'class' => 'bg-info text-dark'],
                         'admin.event.index' => ['id' => 'nav-event-badge', 'count' => $notifCounts['event'] ?? 0, 'class' => 'bg-success'],
                         'admin.chat.index' => ['id' => 'nav-chat-badge', 'count' => $notifCounts['chat'] ?? 0, 'class' => 'bg-primary'],
                     ];

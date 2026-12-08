@@ -308,8 +308,7 @@ a:hover { color: #fff; }
     font-weight: 700;
 }
 .slot-tersedia { background: rgba(255, 210, 31, .10); color: var(--hijau); border: 1px solid var(--hijau); }
-.slot-dipesan { background: #2a0d0d; color: var(--merah); border: 1px solid #6a1f1f; }
-.slot-ditutup { background: #1a1d24; color: var(--teks-redup); border: 1px solid var(--line); }
+.slot-dipesan, .slot-ditutup { background: #dc2626; color: #ffffff; border: 1px solid #ef4444; }
 
 .form-control, .form-select {
     background: #07090d;
@@ -423,8 +422,7 @@ a:hover { color: #fff; }
 }
 .admin-body .form-label { color: #343a40; }
 .admin-body .slot-tersedia { background: #e8f5e9; color: #1b5e20; border-color: #81c784; }
-.admin-body .slot-dipesan { background: #ffebee; color: #b71c1c; border-color: #e57373; }
-.admin-body .slot-ditutup { background: #eceff1; color: #546e7a; border-color: #cfd8dc; }
+.admin-body .slot-dipesan, .admin-body .slot-ditutup { background: #dc2626; color: #ffffff; border-color: #b91c1c; }
 .admin-sidebar {
     background: #000;
     border-right: 3px solid var(--hijau);

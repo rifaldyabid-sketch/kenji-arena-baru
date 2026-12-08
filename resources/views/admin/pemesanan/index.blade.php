@@ -10,28 +10,66 @@
         || collect($channels['ewallet'])->contains('tersedia', true);
 @endphp
 
-{{-- Pengaturan Bank, QRIS & E-Wallet --}}
+{{-- Tab Pemisahan Pemesanan & Pembayaran Per Lapangan --}}
+@if ($lapanganList->isNotEmpty())
+    <div class="d-flex flex-wrap gap-3 mb-4 pt-1">
+        @foreach ($lapanganList as $lap)
+            @php
+                $isActiveLap = $lapanganAktifId === $lap->id;
+                $menungguLap = $menungguPerLapangan[$lap->id] ?? 0;
+            @endphp
+            <a href="{{ route('admin.pemesanan.index', ['lapangan_id' => $lap->id]) }}"
+               class="btn {{ $isActiveLap ? 'btn-primary shadow-sm' : 'btn-white bg-white border text-dark' }} position-relative d-inline-flex align-items-center gap-2 px-3 py-2 fw-semibold">
+                <span>{{ $lap->nama }}</span>
+                <span data-lapangan-badge="{{ $lap->id }}"
+                      class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger border border-2 border-white shadow-sm {{ $menungguLap > 0 ? '' : 'd-none' }}"
+                      style="font-size: .72rem; min-width: 1.5rem;">
+                    {{ $menungguLap > 99 ? '99+' : $menungguLap }}
+                </span>
+            </a>
+        @endforeach
+    </div>
+@endif
+
+{{-- Pengaturan Bank, QRIS & E-Wallet Khusus Lapangan Aktif --}}
 <div class="admin-card mb-4">
     <div class="d-flex justify-content-between align-items-center flex-wrap gap-2">
         <div>
-            <h2 class="h6 fw-bold mb-1">Rekening Bank &amp; Metode Pembayaran</h2>
+            <h2 class="h6 fw-bold mb-1">
+                Rekening Bank &amp; Metode Pembayaran
+                @if ($lapanganAktif)
+                    <span class="badge bg-primary-subtle text-primary ms-1">{{ $lapanganAktif->nama }}</span>
+                @endif
+            </h2>
             <div class="d-flex flex-wrap gap-1">
+                @php $adaMetodeAktif = false; @endphp
                 @foreach ($channels['transfer_bank'] as $bank)
-                    <span class="badge {{ $bank['tersedia'] ? 'bg-success' : 'bg-light text-secondary border' }}">
-                        {{ $bank['nama'] }}: {{ $bank['tersedia'] ? $bank['rekening'] : 'Belum diisi' }}
-                    </span>
+                    @if ($bank['tersedia'])
+                        @php $adaMetodeAktif = true; @endphp
+                        <span class="badge bg-success">
+                            {{ $bank['nama'] }}: {{ $bank['rekening'] }}
+                        </span>
+                    @endif
                 @endforeach
-                <span class="badge {{ $channels['qris']['tersedia'] ? 'bg-success' : 'bg-light text-secondary border' }}">
-                    QRIS: {{ $channels['qris']['tersedia'] ? 'Aktif' : 'Belum diunggah' }}
-                </span>
+                @if ($channels['qris']['tersedia'])
+                    @php $adaMetodeAktif = true; @endphp
+                    <span class="badge bg-success">QRIS: Aktif</span>
+                @endif
                 @foreach ($channels['ewallet'] as $ew)
-                    <span class="badge {{ $ew['tersedia'] ? 'bg-success' : 'bg-light text-secondary border' }}">
-                        {{ $ew['nama'] }}: {{ $ew['tersedia'] ? $ew['nomor'] : 'Belum diisi' }}
-                    </span>
+                    @if ($ew['tersedia'])
+                        @php $adaMetodeAktif = true; @endphp
+                        <span class="badge bg-success">
+                            {{ $ew['nama'] }}: {{ $ew['nomor'] }}
+                        </span>
+                    @endif
                 @endforeach
-                <span class="badge {{ $channels['tunai']['aktif'] ? 'bg-success' : 'bg-light text-secondary border' }}">
-                    Tunai: {{ $channels['tunai']['aktif'] ? 'Aktif' : 'Nonaktif' }}
-                </span>
+                @if ($channels['tunai']['aktif'])
+                    @php $adaMetodeAktif = true; @endphp
+                    <span class="badge bg-success">Tunai: Aktif</span>
+                @endif
+                @if (! $adaMetodeAktif)
+                    <span class="badge bg-light text-secondary border">Belum ada metode pembayaran aktif</span>
+                @endif
             </div>
         </div>
         <button class="btn btn-outline-primary btn-sm" type="button" data-bs-toggle="collapse" data-bs-target="#panel-pengaturan-pembayaran" aria-expanded="{{ $adaKanalNonTunai ? 'false' : 'true' }}">
@@ -42,9 +80,12 @@
     <div class="collapse {{ $adaKanalNonTunai ? '' : 'show' }} mt-3 pt-3 border-top" id="panel-pengaturan-pembayaran">
         <form method="POST" action="{{ route('admin.pembayaran.pengaturan') }}" enctype="multipart/form-data" class="row g-3">
             @csrf @method('PUT')
+            @if ($lapanganAktifId)
+                <input type="hidden" name="lapangan_id" value="{{ $lapanganAktifId }}">
+            @endif
             @include('admin.pembayaran._pengaturan-fields')
             <div class="col-12">
-                <button class="btn btn-success">Simpan Pengaturan Pembayaran</button>
+                <button class="btn btn-success">Simpan Pengaturan Pembayaran {{ $lapanganAktif ? '('.$lapanganAktif->nama.')' : '' }}</button>
             </div>
         </form>
     </div>
@@ -52,6 +93,9 @@
 
 {{-- Filter Status --}}
 <form method="GET" action="{{ route('admin.pemesanan.index') }}" class="admin-card mb-4 d-flex flex-wrap gap-3 align-items-end">
+    @if ($lapanganAktifId)
+        <input type="hidden" name="lapangan_id" value="{{ $lapanganAktifId }}">
+    @endif
     <div>
         <label class="form-label" for="status_bayar">Status</label>
         <select id="status_bayar" name="status_bayar" class="form-select">
@@ -67,7 +111,7 @@
     </div>
     <button class="btn btn-outline-primary">Filter</button>
     @if ($paymentStatus || request('tanggal'))
-        <a href="{{ route('admin.pemesanan.index') }}" class="btn btn-outline-secondary">Reset</a>
+        <a href="{{ route('admin.pemesanan.index', ['lapangan_id' => $lapanganAktifId]) }}" class="btn btn-outline-secondary">Reset</a>
     @endif
 </form>
 

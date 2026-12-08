@@ -11,7 +11,7 @@
 <div class="admin-card">
     <div class="table-responsive">
         <table class="table align-middle mb-0">
-            <thead><tr><th>Foto</th><th>Nama</th><th>Fasilitas</th><th>Tarif / jam</th><th>Status</th><th>Booking</th><th class="text-end">Aksi</th></tr></thead>
+            <thead><tr><th>Foto</th><th>Nama &amp; Alamat</th><th>Fasilitas</th><th>Tarif / jam</th><th>Status</th><th>Booking</th><th class="text-end">Aksi</th></tr></thead>
             <tbody>
                 @forelse ($lapangan as $l)
                     <tr>
@@ -22,7 +22,12 @@
                                 <span class="small text-secondary">Tidak ada</span>
                             @endif
                         </td>
-                        <td class="fw-semibold">{{ $l->nama }}</td>
+                        <td>
+                            <div class="fw-semibold">{{ $l->nama }}</div>
+                            @if ($l->alamat)
+                                <div class="small text-secondary">{{ $l->alamat }}</div>
+                            @endif
+                        </td>
                         <td class="small text-secondary">{{ $l->fasilitas }}</td>
                         <td>{{ \App\Support\Fmt::rupiah($l->tarif_per_jam) }}</td>
                         <td><span class="badge {{ $l->status === 'aktif' ? 'bg-success' : 'bg-secondary' }}">{{ ucfirst($l->status) }}</span></td>

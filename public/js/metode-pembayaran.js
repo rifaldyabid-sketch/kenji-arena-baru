@@ -17,7 +17,13 @@
 
         function updateMetode() {
             const selected = form.querySelector('input[name="' + fieldMetode + '"]:checked');
-            const metode = selected ? selected.value : 'transfer_bank';
+            if (!selected) {
+                if (grupBukti) grupBukti.classList.add('d-none');
+                if (inputBukti) inputBukti.required = false;
+                if (btnSubmit) btnSubmit.disabled = true;
+                return;
+            }
+            const metode = selected.value;
 
             panels.forEach(function (p) {
                 p.classList.toggle('d-none', p.dataset.metode !== metode);

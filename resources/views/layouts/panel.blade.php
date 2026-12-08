@@ -34,9 +34,6 @@
                 @endauth
                 <a class="nav-link {{ request()->routeIs('jadwal') ? 'active' : '' }}" href="{{ route('jadwal') }}">Lapangan</a>
                 @auth
-                    <a class="nav-link {{ request()->routeIs('user.member.*') ? 'active' : '' }}" href="{{ route('user.member.index') }}">Member</a>
-                @endauth
-                @auth
                     <a class="nav-link {{ request()->routeIs('user.event.*', 'event.show') ? 'active' : '' }}" href="{{ route('user.event.index') }}">Event</a>
                 @else
                     <a class="nav-link {{ request()->routeIs('event.*') ? 'active' : '' }}" href="{{ route('event.index') }}">Event</a>
@@ -50,18 +47,38 @@
                     ];
                     $custItems = $custNotif['items'] ?? [];
                 @endphp
+                @php
+                    $waAdminUrl = \App\Support\Fmt::whatsappUrl(
+                        $site->get('telepon'),
+                        'Halo Admin '.$site->get('nama_brand', 'Kenji Arena').', saya ingin bertanya mengenai booking lapangan.'
+                    );
+                @endphp
                 @auth
                     <a class="nav-link d-flex align-items-center justify-content-between {{ request()->routeIs('user.bookingan') ? 'active' : '' }}" href="{{ route('user.bookingan') }}">
                         <span>Bookingan</span>
                         <span id="nav-user-booking-badge" class="badge rounded-pill bg-success {{ ($custNotif['unread_booking'] ?? 0) > 0 ? '' : 'd-none' }}">{{ ($custNotif['unread_booking'] ?? 0) > 99 ? '99+' : ($custNotif['unread_booking'] ?? 0) }}</span>
                     </a>
                     @if (! auth()->user()->isAdmin())
-                        <a class="nav-link d-flex align-items-center justify-content-between {{ request()->routeIs('user.chat*') ? 'active' : '' }}" href="{{ route('user.chat') }}">
-                            <span>Chat Admin</span>
-                            <span id="nav-chat-badge" class="badge rounded-pill bg-primary {{ ($unreadChatCount ?? 0) > 0 ? '' : 'd-none' }}">{{ $unreadChatCount ?? 0 }}</span>
-                        </a>
+                        @if ($waAdminUrl)
+                            <a class="nav-link d-flex align-items-center justify-content-between" href="{{ $waAdminUrl }}" target="_blank" rel="noopener noreferrer">
+                                <span>Hubungi Admin</span>
+                                <span class="badge rounded-pill bg-success">WA</span>
+                            </a>
+                        @else
+                            <a class="nav-link d-flex align-items-center justify-content-between {{ request()->routeIs('user.chat*') ? 'active' : '' }}" href="{{ route('user.chat') }}">
+                                <span>Hubungi Admin</span>
+                                <span id="nav-chat-badge" class="badge rounded-pill bg-primary {{ ($unreadChatCount ?? 0) > 0 ? '' : 'd-none' }}">{{ $unreadChatCount ?? 0 }}</span>
+                            </a>
+                        @endif
                     @endif
                     <a class="nav-link {{ request()->routeIs('user.profil') ? 'active' : '' }}" href="{{ route('user.profil') }}">Profil</a>
+                @else
+                    @if ($waAdminUrl)
+                        <a class="nav-link d-flex align-items-center justify-content-between" href="{{ $waAdminUrl }}" target="_blank" rel="noopener noreferrer">
+                            <span>Hubungi Admin</span>
+                            <span class="badge rounded-pill bg-success">WA</span>
+                        </a>
+                    @endif
                 @endauth
                 <a class="nav-link {{ request()->routeIs('status') ? 'active' : '' }}" href="{{ route('status') }}">Status &amp; Bayar</a>
             </nav>

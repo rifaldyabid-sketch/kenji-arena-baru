@@ -29,6 +29,7 @@ class PengaturanController extends Controller
             'telepon' => 'nullable|string|max:30',
             'alamat' => 'nullable|string|max:300',
             'fasilitas' => 'nullable|string|max:2000',
+            'peraturan' => 'nullable|string|max:4000',
             'background' => 'nullable|image|mimes:jpg,jpeg,png,webp|max:5120',
             'hapus_background' => 'nullable|boolean',
         ], PaymentConfig::validationRules());
@@ -57,5 +58,25 @@ class PengaturanController extends Controller
         }
 
         return back()->with('sukses', 'Pengaturan website disimpan.');
+    }
+
+    public function peraturan()
+    {
+        $peraturan = (string) Setting::get('peraturan', '');
+
+        return view('admin.peraturan.index', compact('peraturan'));
+    }
+
+    public function updatePeraturan(Request $request)
+    {
+        $data = $request->validate([
+            'peraturan' => 'nullable|string|max:4000',
+        ], [
+            'peraturan.max' => 'Peraturan maksimal 4.000 karakter.',
+        ]);
+
+        Setting::set('peraturan', trim((string) ($data['peraturan'] ?? '')));
+
+        return back()->with('sukses', 'Peraturan lapangan berhasil disimpan.');
     }
 }

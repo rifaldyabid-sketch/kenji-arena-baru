@@ -2,8 +2,11 @@
 
 namespace App\Support;
 
+use App\Models\Lapangan;
 use App\Models\Setting;
 use Illuminate\Http\Request;
+use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Storage;
 
 class PaymentConfig
@@ -29,11 +32,77 @@ class PaymentConfig
     ];
 
     /**
-     * Ambil seluruh konfigurasi metode pembayaran dari tabel settings (tanpa data palsu).
+     * Prefix key pengaturan untuk setiap lapangan.
+     * Lapangan pertama (Lapangan Utama) memakai key global agar pengaturan lama tetap aktif otomatis;
+     * Lapangan 2 dan seterusnya memakai prefix "lap_{id}_" agar memiliki rekening/QRIS/e-wallet terpisah.
      */
-    public static function channels(): array
+    public static function keyPrefix(?int $lapanganId = null): string
     {
-        $settings = Setting::pluck('value', 'key');
+        if ($lapanganId === null || $lapanganId <= 0) {
+            return '';
+        }
+
+        if (Schema::hasTable('lapangan')) {
+            $firstId = Lapangan::orderBy('id')->value('id');
+            if ($firstId !== null && (int) $firstId === $lapanganId) {
+                return '';
+            }
+        }
+
+        return "lap_{$lapanganId}_";
+    }
+
+    /**
+     * Ambil nilai pengaturan mentah (unprefixed) untuk mengisi form admin per-lapangan.
+     */
+    public static function settingsFor(?int $lapanganId = null): Collection
+    {
+        $all = Setting::pluck('value', 'key');
+        $prefix = self::keyPrefix($lapanganId);
+
+        if ($prefix === '') {
+            return $all;
+        }
+
+        $scoped = collect();
+        foreach (self::paymentKeys() as $baseKey) {
+            $fullKey = $prefix.$baseKey;
+            if ($all->has($fullKey)) {
+                $scoped->put($baseKey, $all->get($fullKey));
+            }
+        }
+
+        return $scoped;
+    }
+
+    /**
+     * Daftar seluruh key pengaturan pembayaran.
+     *
+     * @return array<int, string>
+     */
+    private static function paymentKeys(): array
+    {
+        $keys = ['qris_nama_merchant', 'qris_gambar', 'tunai_aktif', 'tunai_catatan'];
+
+        foreach (array_keys(self::BANK_KANAL) as $kode) {
+            $keys[] = "bank_{$kode}_rekening";
+            $keys[] = "bank_{$kode}_atas_nama";
+        }
+
+        foreach (array_keys(self::EWALLET_KANAL) as $kode) {
+            $keys[] = "ewallet_{$kode}_nomor";
+            $keys[] = "ewallet_{$kode}_atas_nama";
+        }
+
+        return $keys;
+    }
+
+    /**
+     * Ambil seluruh konfigurasi metode pembayaran dari tabel settings (per-lapangan jika $lapanganId diberikan).
+     */
+    public static function channels(?int $lapanganId = null): array
+    {
+        $settings = self::settingsFor($lapanganId);
 
         $banks = [];
         foreach (self::BANK_KANAL as $kode => $nama) {
@@ -70,7 +139,7 @@ class PaymentConfig
             'transfer_bank' => $banks,
             'qris' => [
                 'merchant' => trim((string) $settings->get('qris_nama_merchant', '')),
-                'gambar_url' => $qrisExists ? asset('storage/'.ltrim($qrisPath, '/')) : null,
+                'gambar_url' => $qrisExists ? '/storage/'.ltrim($qrisPath, '/') : null,
                 'tersedia' => $qrisExists,
             ],
             'ewallet' => $ewallets,
@@ -82,11 +151,11 @@ class PaymentConfig
     }
 
     /**
-     * Pastikan metode + kanal valid dan sudah dikonfigurasi oleh admin.
+     * Pastikan metode + kanal valid dan sudah dikonfigurasi oleh admin untuk lapangan terkait.
      */
-    public static function isChannelAvailable(string $metode, ?string $kanal): bool
+    public static function isChannelAvailable(string $metode, ?string $kanal, ?int $lapanganId = null): bool
     {
-        $channels = self::channels();
+        $channels = self::channels($lapanganId);
 
         return match ($metode) {
             'transfer_bank' => $kanal !== null && ($channels['transfer_bank'][$kanal]['tersedia'] ?? false),
@@ -112,7 +181,7 @@ class PaymentConfig
     {
         $rules = [
             'qris_nama_merchant' => 'nullable|string|max:100',
-            'qris_gambar' => 'nullable|image|max:4096',
+            'qris_gambar' => 'nullable|image|mimes:jpg,jpeg,png,webp|max:4096',
             'hapus_qris' => 'nullable|boolean',
             'tunai_aktif' => 'nullable|boolean',
             'tunai_catatan' => 'nullable|string|max:500',
@@ -131,25 +200,27 @@ class PaymentConfig
         return $rules;
     }
 
-    public static function saveFromRequest(Request $request, array $validated): void
+    public static function saveFromRequest(Request $request, array $validated, ?int $lapanganId = null): void
     {
-        $qrisLama = Setting::get('qris_gambar');
+        $prefix = self::keyPrefix($lapanganId);
+        $qrisKey = $prefix.'qris_gambar';
+        $qrisLama = Setting::get($qrisKey);
 
         if ($request->hasFile('qris_gambar') || $request->boolean('hapus_qris')) {
             if ($qrisLama) {
                 Storage::disk('public')->delete($qrisLama);
             }
-            Setting::set('qris_gambar', $request->hasFile('qris_gambar')
+            Setting::set($qrisKey, $request->hasFile('qris_gambar')
                 ? $request->file('qris_gambar')->store('qris', 'public')
                 : null);
         }
 
-        Setting::set('tunai_aktif', $request->boolean('tunai_aktif') ? '1' : '0');
+        Setting::set($prefix.'tunai_aktif', $request->boolean('tunai_aktif') ? '1' : '0');
 
-        $kecuali = ['qris_gambar', 'hapus_qris', 'tunai_aktif'];
+        $kecuali = ['qris_gambar', 'hapus_qris', 'tunai_aktif', 'lapangan_id'];
 
         foreach (array_diff_key($validated, array_flip($kecuali)) as $key => $value) {
-            Setting::set($key, is_string($value) ? trim($value) : $value);
+            Setting::set($prefix.$key, is_string($value) ? trim($value) : $value);
         }
     }
 }

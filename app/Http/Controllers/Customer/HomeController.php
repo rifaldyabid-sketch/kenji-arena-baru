@@ -4,12 +4,14 @@ namespace App\Http\Controllers\Customer;
 
 use App\Http\Controllers\Controller;
 use App\Models\Booking;
+use App\Models\Galeri;
 use App\Models\Lapangan;
 use App\Models\Setting;
 use App\Services\BookingService;
 use App\Support\PaymentConfig;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\ValidationException;
 
@@ -30,10 +32,34 @@ class HomeController extends Controller
             ? Storage::disk('public')->url($path)
             : null;
 
+        $galeri = Schema::hasTable('galeris')
+            ? Galeri::latest()->limit(6)->get()
+            : collect();
+
         return response()
-            ->view('customer.home', compact('lapangan', 'segeraHadir', 'utama', 'ringkasan', 'hariIni', 'backgroundUrl'))
+            ->view('customer.home', compact('lapangan', 'segeraHadir', 'utama', 'ringkasan', 'hariIni', 'backgroundUrl', 'galeri'))
             ->header('Cache-Control', 'no-store, no-cache, must-revalidate, max-age=0')
             ->header('Pragma', 'no-cache');
+    }
+
+    /** Halaman Galeri Foto publik (foto pemain, event/turnamen, & lapangan). */
+    public function galeri(Request $request)
+    {
+        $kategori = $request->query('kategori');
+
+        $daftar = Schema::hasTable('galeris')
+            ? Galeri::query()
+                ->when($kategori && array_key_exists($kategori, Galeri::KATEGORI), fn ($q) => $q->where('kategori', $kategori))
+                ->latest()
+                ->paginate(12)
+                ->withQueryString()
+            : collect();
+
+        return view('customer.galeri', [
+            'daftar' => $daftar,
+            'kategoriAktif' => $kategori,
+            'kategoriList' => Galeri::KATEGORI,
+        ]);
     }
 
     /** Jadwal Lapangan publik (bisa dilihat sebelum daftar/booking). */
@@ -136,7 +162,7 @@ class HomeController extends Controller
             $gagal = $booking === null;
         }
 
-        $paymentChannels = PaymentConfig::channels();
+        $paymentChannels = PaymentConfig::channels($booking?->lapangan_id);
 
         return view('customer.status', compact('booking', 'gagal', 'paymentChannels'));
     }
@@ -170,15 +196,15 @@ class HomeController extends Controller
             default => $data['kanal'] ?? null,
         };
 
-        if (! PaymentConfig::isChannelAvailable($data['metode'], $kanal)) {
-            return back()
-                ->withErrors(['metode' => 'Metode atau kanal pembayaran yang dipilih belum tersedia. Silakan pilih metode lain yang sudah aktif.'])
-                ->withInput();
-        }
-
         $booking = Booking::where('kode', strtoupper(trim($data['kode'])))
             ->where('no_hp', trim($data['no_hp']))
             ->firstOrFail();
+
+        if (! PaymentConfig::isChannelAvailable($data['metode'], $kanal, $booking->lapangan_id)) {
+            return back()
+                ->withErrors(['metode' => 'Metode atau kanal pembayaran yang dipilih belum tersedia untuk lapangan ini. Silakan pilih metode lain yang sudah aktif.'])
+                ->withInput();
+        }
 
         if (in_array($booking->status, ['ditolak', 'selesai'], true)) {
             return back()->withErrors(['bukti' => 'Booking ini sudah tidak aktif.'])->withInput();
@@ -200,12 +226,18 @@ class HomeController extends Controller
             'jenis' => $data['jenis'],
             'jumlah' => $jumlah,
             'bukti' => $buktiPath,
-            'status' => 'menunggu',
+            'status' => 'diverifikasi',
+            'diverifikasi_at' => now(),
         ]);
 
+        if ($booking->status === 'menunggu') {
+            $booking->update(['status' => 'dikonfirmasi']);
+        }
+
+        $labelJenis = $data['jenis'] === 'dp' ? 'DP' : 'Lunas';
         $pesan = $data['metode'] === 'tunai'
-            ? 'Konfirmasi pembayaran tunai di kasir tercatat. Tunjukkan kode booking '.$booking->kode.' ke kasir saat membayar.'
-            : 'Bukti pembayaran terkirim. Mohon tunggu verifikasi admin.';
+            ? 'Konfirmasi pembayaran '.$labelJenis.' (Tunai di Kasir) tercatat. Status booking '.$booking->kode.' otomatis Booked & Dikonfirmasi.'
+            : 'Pembayaran '.$labelJenis.' berhasil dikirim. Status booking '.$booking->kode.' otomatis Booked & Dikonfirmasi.';
 
         return redirect()
             ->route('status', ['kode' => $booking->kode, 'no_hp' => $booking->no_hp])

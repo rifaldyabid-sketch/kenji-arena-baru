@@ -16,6 +16,10 @@
                 <input type="text" id="nama" name="nama" class="form-control" value="{{ old('nama', $lapangan->nama) }}" required maxlength="100">
             </div>
             <div class="col-12">
+                <label class="form-label" for="alamat">Alamat lapangan</label>
+                <input type="text" id="alamat" name="alamat" class="form-control" value="{{ old('alamat', $lapangan->alamat) }}" maxlength="255" placeholder="Contoh: Jl. Sudirman No. 12, Bengkalis">
+            </div>
+            <div class="col-12">
                 <label class="form-label" for="fasilitas">Fasilitas (pisahkan dengan koma)</label>
                 <input type="text" id="fasilitas" name="fasilitas" class="form-control" value="{{ old('fasilitas', $lapangan->fasilitas) }}" maxlength="500">
             </div>

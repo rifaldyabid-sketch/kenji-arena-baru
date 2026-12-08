@@ -26,4 +26,26 @@ class Fmt
 
         return $clean;
     }
+
+    /** Buat tautan WhatsApp (https://wa.me/62...) dari nomor telepon Indonesia. */
+    public static function whatsappUrl(?string $phone, string $pesan = ''): ?string
+    {
+        $digits = preg_replace('/[^0-9]/', '', (string) $phone) ?? '';
+        if ($digits === '') {
+            return null;
+        }
+
+        if (str_starts_with($digits, '0')) {
+            $digits = '62'.substr($digits, 1);
+        } elseif (str_starts_with($digits, '8')) {
+            $digits = '62'.$digits;
+        }
+
+        $url = 'https://wa.me/'.$digits;
+        if (trim($pesan) !== '') {
+            $url .= '?text='.rawurlencode(trim($pesan));
+        }
+
+        return $url;
+    }
 }

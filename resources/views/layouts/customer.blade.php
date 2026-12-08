@@ -14,9 +14,21 @@
 
 <div class="promo-bar">
     <div class="container d-flex flex-wrap justify-content-end align-items-center gap-2">
+        @php
+            $waTopUrl = \App\Support\Fmt::whatsappUrl(
+                $site->get('telepon'),
+                'Halo Admin '.$site->get('nama_brand', 'Kenji Arena').', saya ingin bertanya mengenai booking lapangan.'
+            );
+        @endphp
         <span class="d-flex flex-wrap gap-3">
             <span>Buka Setiap Hari: {{ sprintf('%02d:00', $site->get('jam_buka', 8)) }} - {{ sprintf('%02d:00', $site->get('jam_tutup', 24)) }}</span>
-            <span>{{ $site->get('telepon') }}</span>
+            @if ($waTopUrl)
+                <a href="{{ $waTopUrl }}" target="_blank" rel="noopener noreferrer" class="text-reset text-decoration-none fw-semibold">
+                    WhatsApp: {{ $site->get('telepon') }}
+                </a>
+            @else
+                <span>{{ $site->get('telepon') }}</span>
+            @endif
         </span>
     </div>
 </div>
@@ -40,7 +52,9 @@
                 <li class="nav-item"><a class="nav-link {{ request()->routeIs('beranda') ? 'active' : '' }}" href="{{ route('beranda') }}">Beranda</a></li>
                 <li class="nav-item"><a class="nav-link {{ request()->routeIs('jadwal.publik') ? 'active' : '' }}" href="{{ route('jadwal.publik') }}">Jadwal Lapangan</a></li>
                 <li class="nav-item"><a class="nav-link" href="{{ route('beranda') }}#fasilitas">Fasilitas</a></li>
+                <li class="nav-item"><a class="nav-link" href="{{ route('beranda') }}#peraturan">Peraturan</a></li>
                 <li class="nav-item"><a class="nav-link {{ request()->routeIs('event.*') ? 'active' : '' }}" href="{{ route('event.index') }}">Event</a></li>
+                <li class="nav-item"><a class="nav-link {{ request()->routeIs('galeri.*') ? 'active' : '' }}" href="{{ route('galeri.index') }}">Galeri</a></li>
                 <li class="nav-item"><a class="nav-link" href="{{ route('beranda') }}#lokasi">Lokasi</a></li>
             </ul>
 

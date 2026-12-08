@@ -208,13 +208,12 @@ class AdminAuthTest extends TestCase
             ->assertOk()
             ->assertSee('href="'.route('daftar').'"', false);
 
-        // Tamu yang mencoba membuka /jadwal, POST /booking, atau /member/ajukan diarahkan ke /daftar
+        // Tamu yang mencoba membuka /jadwal atau POST /booking diarahkan ke /daftar
         $this->get(route('jadwal'))
             ->assertRedirect(route('daftar'))
             ->assertSessionHas('info');
 
         $this->post(route('booking.simpan'), [])->assertRedirect(route('daftar'));
-        $this->post(route('member.ajukan'), [])->assertRedirect(route('daftar'));
 
         // Setelah mendaftar akun, pengguna langsung masuk ke Dashboard Pengguna dan bisa membuka jadwal booking
         $this->post(route('daftar.proses'), [
@@ -323,7 +322,6 @@ class AdminAuthTest extends TestCase
             '/admin/jadwal',
             '/admin/pemesanan',
             '/admin/pembayaran',
-            '/admin/pelanggan',
             '/admin/chat',
             '/admin/laporan',
             '/admin/users',

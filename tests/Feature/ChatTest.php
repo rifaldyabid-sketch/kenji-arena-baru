@@ -159,12 +159,12 @@ class ChatTest extends TestCase
             ->assertJsonPath('total_unread', 1)
             ->assertJsonPath('threads.0.unread_count', 1);
 
-        // 3. Admin membuka halaman chat -> otomatis menandai pesan pelanggan sebagai dibaca
+        // 3. Admin membuka halaman chat -> halaman pengaturan WhatsApp tampil & pesan thread tetap ditandai dibaca
         $this->actingAs($admin)
             ->get(route('admin.chat.index', ['thread' => $thread->id]))
             ->assertStatus(200)
-            ->assertSee($pelanggan->name)
-            ->assertSee('Lapangan malam ini jam 20 kosong?');
+            ->assertSee('Nomor WhatsApp Admin')
+            ->assertDontSee('Daftar Percakapan');
 
         $this->assertNotNull(ChatMessage::find($customerMsgId)?->dibaca_at);
 
@@ -482,5 +482,30 @@ class ChatTest extends TestCase
             ->getJson(route('user.chat.unread'))
             ->assertOk()
             ->assertJsonPath('unread_count', 0);
+    }
+
+    public function test_admin_can_update_whatsapp_number_from_chat_page(): void
+    {
+        $admin = $this->createUser('admin');
+        $pelanggan = $this->createUser('pelanggan');
+
+        $this->actingAs($admin)
+            ->put(route('admin.chat.whatsapp.update'), [
+                'telepon' => '0822-6869-3899',
+            ])
+            ->assertRedirect()
+            ->assertSessionHas('sukses');
+
+        $this->actingAs($admin)
+            ->get(route('admin.chat.index'))
+            ->assertOk()
+            ->assertSee('0822-6869-3899')
+            ->assertSee('https://wa.me/6282268693899');
+
+        $this->actingAs($pelanggan)
+            ->get(route('user.dashboard'))
+            ->assertOk()
+            ->assertSee('Hubungi Admin')
+            ->assertSee('https://wa.me/6282268693899');
     }
 }

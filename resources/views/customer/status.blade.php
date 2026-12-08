@@ -47,8 +47,13 @@
                         'ditolak' => 'background:#dc2626;color:#fff;',
                         default => 'background:#f59e0b;color:#111827;',
                     };
+                    $bookingStatusLabel = match ($booking->status) {
+                        'dikonfirmasi' => 'Booked • Dikonfirmasi',
+                        'selesai' => 'Booked • Selesai',
+                        default => $booking->status,
+                    };
                 @endphp
-                <span class="badge fs-6 text-uppercase" style="{{ $bookingBadgeStyle }}">{{ $booking->status }}</span>
+                <span class="badge fs-6 text-uppercase" style="{{ $bookingBadgeStyle }}">{{ $bookingStatusLabel }}</span>
             </div>
 
             <div class="row g-3">

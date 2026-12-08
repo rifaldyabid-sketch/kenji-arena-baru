@@ -53,7 +53,7 @@
                                 <span class="fw-bold text-primary">{{ \App\Support\Fmt::rupiah($l->tarif_per_jam) }}</span>
                                 <span class="small text-secondary">/ jam</span>
                             </div>
-                            <a href="{{ route('jadwal') }}#form-booking" class="btn btn-sm btn-success">Booking</a>
+                            <a href="{{ route('jadwal', ['lapangan_id' => $l->id]) }}#form-booking" class="btn btn-sm btn-success">Booking</a>
                         </div>
                     </div>
                 </div>
