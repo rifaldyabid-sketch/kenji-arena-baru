@@ -28,33 +28,46 @@ class BookingController extends Controller
             'tanggal' => 'nullable|date',
         ]);
 
-        // Filter Pemesanan reguler (pisahkan dari pemesanan member)
-        $bookingQuery = Booking::with(['lapangan', 'pembayaran'])
+        // Query terpadu berbasis Booking reguler (baik yang sudah maupun belum unggah bukti bayar)
+        $statusFilter = $request->query('status_bayar') ?: $request->query('status');
+        $bookingQuery = Booking::with(['lapangan', 'pembayaran.verifikator'])
             ->whereNull('langganan_id')
             ->latest();
-        $bookingStatus = $activeTab === 'pemesanan' ? $request->query('status') : null;
-        if (in_array($bookingStatus, ['menunggu', 'dikonfirmasi', 'ditolak', 'selesai'], true)) {
-            $bookingQuery->where('status', $bookingStatus);
+
+        if ($statusFilter === 'menunggu') {
+            $bookingQuery->where(function ($q) {
+                $q->where('status', 'menunggu')
+                    ->orWhereHas('pembayaran', fn ($pq) => $pq->where('status', 'menunggu'));
+            });
+        } elseif (in_array($statusFilter, ['dikonfirmasi', 'diverifikasi'], true)) {
+            $bookingQuery->where(function ($q) {
+                $q->where('status', 'dikonfirmasi')
+                    ->orWhereHas('pembayaran', fn ($pq) => $pq->where('status', 'diverifikasi'));
+            });
+        } elseif ($statusFilter === 'ditolak') {
+            $bookingQuery->where(function ($q) {
+                $q->whereIn('status', ['ditolak', 'dibatalkan'])
+                    ->orWhereHas('pembayaran', fn ($pq) => $pq->where('status', 'ditolak'));
+            });
+        } elseif ($statusFilter === 'selesai') {
+            $bookingQuery->where('status', 'selesai');
         }
+
         if ($request->filled('tanggal')) {
             $bookingQuery->whereDate('tanggal', $request->query('tanggal'));
         }
-        $bookings = $bookingQuery->paginate(15, ['*'], 'page_booking')->withQueryString();
 
-        // Filter Pembayaran reguler (pemesanan member dikelola di menu Member)
-        $paymentQuery = Pembayaran::with(['booking.lapangan', 'verifikator'])
-            ->whereHas('booking', fn ($q) => $q->whereNull('langganan_id'))
-            ->latest();
-        $paymentStatus = $request->query('status_bayar')
-            ?: ($activeTab === 'pembayaran' ? $request->query('status') : null);
-        if (in_array($paymentStatus, ['menunggu', 'diverifikasi', 'ditolak'], true)) {
-            $paymentQuery->where('status', $paymentStatus);
-        }
-        $pembayaran = $paymentQuery->paginate(15, ['*'], 'page_bayar')->withQueryString();
+        $bookings = $bookingQuery->paginate(15)->withQueryString();
+        $pembayaran = $bookings->getCollection()
+            ->map(fn (Booking $b) => $b->pembayaran->sortByDesc('id')->first())
+            ->filter()
+            ->values();
 
         $pengaturan = Setting::pluck('value', 'key');
         $channels = PaymentConfig::channels();
 
+        $bookingStatus = $statusFilter;
+        $paymentStatus = $statusFilter;
         $bookingMenungguCount = Booking::whereNull('langganan_id')->where('status', 'menunggu')->count();
         $pembayaranMenungguCount = Pembayaran::where('status', 'menunggu')
             ->whereHas('booking', fn ($q) => $q->whereNull('langganan_id'))

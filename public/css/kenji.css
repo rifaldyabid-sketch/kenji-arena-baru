@@ -1402,6 +1402,7 @@ label.btn:active,
 .admin-notif-list {
     max-height: 360px;
     overflow-y: auto;
+    overflow-x: hidden;
     background: #fff;
 }
 .admin-notif-item {
