@@ -26,7 +26,7 @@
     <h2 class="h5 fw-bold mb-3">Booking terbaru</h2>
     <div class="table-responsive">
         <table class="table align-middle mb-0">
-            <thead><tr><th>Kode</th><th>Pelanggan</th><th>Lapangan</th><th>Tanggal</th><th>Jam Booking</th><th>Status</th><th class="text-end">Aksi</th></tr></thead>
+            <thead><tr><th>Kode</th><th>Pelanggan</th><th>Lapangan</th><th>Tanggal Main</th><th>Jam Booking</th><th>Tanggal &amp; Jam Pesan</th><th>Status</th><th class="text-end">Aksi</th></tr></thead>
             <tbody>
                 @forelse ($terbaru as $b)
                     @php
@@ -42,6 +42,10 @@
                         <td>{{ $b->lapangan->nama }}</td>
                         <td class="text-nowrap">{{ $b->tanggal->format('d M Y') }}</td>
                         <td class="text-nowrap">{{ \App\Support\Fmt::jam($b->jam_mulai) }}–{{ \App\Support\Fmt::jam($b->jam_selesai) }}</td>
+                        <td class="text-nowrap">
+                            <div>{{ $b->created_at?->timezone('Asia/Jakarta')->format('d M Y') ?? '-' }}</div>
+                            <div class="small text-secondary">{{ $b->created_at ? $b->created_at->timezone('Asia/Jakarta')->format('H:i').' WIB' : '' }}</div>
+                        </td>
                         <td><span class="badge text-uppercase" style="{{ $badgeStyle }}">{{ $b->status }}</span></td>
                         <td class="text-end text-nowrap">
                             @if ($b->status === 'menunggu')
@@ -60,7 +64,7 @@
                         </td>
                     </tr>
                 @empty
-                    <tr><td colspan="7" class="text-secondary">Belum ada booking.</td></tr>
+                    <tr><td colspan="8" class="text-secondary">Belum ada booking.</td></tr>
                 @endforelse
             </tbody>
         </table>
