@@ -134,23 +134,6 @@
 </section>
 @endif
 
-{{-- ============ FASILITAS ============ --}}
-<section class="section" id="fasilitas">
-    <div class="container">
-        <h2 class="section-title mb-4">Fasilitas <span>Kenji Arena</span></h2>
-        <div class="row g-3">
-            @foreach (array_filter(array_map('trim', explode("\n", (string) $site->get('fasilitas')))) as $item)
-                <div class="col-sm-6 col-lg-4">
-                    <div class="card-kenji p-3 d-flex align-items-center gap-3">
-                        <span class="live-dot mb-0"></span>
-                        <span class="fw-semibold">{{ $item }}</span>
-                    </div>
-                </div>
-            @endforeach
-        </div>
-    </div>
-</section>
-
 {{-- ============ PERATURAN LAPANGAN ============ --}}
 @php
     $daftarPeraturan = array_values(array_filter(array_map('trim', preg_split('/\r\n|\r|\n/', (string) $site->get('peraturan', '')))));
@@ -173,39 +156,22 @@
 </section>
 @endif
 
-{{-- ============ GALERI ============ --}}
-@if (isset($galeri) && $galeri->isNotEmpty())
-<section class="section" id="galeri">
+{{-- ============ FASILITAS ============ --}}
+<section class="section" id="fasilitas">
     <div class="container">
-        <div class="d-flex justify-content-between align-items-end flex-wrap gap-2 mb-4">
-            <h2 class="section-title mb-0">Galeri <span>Kenji Arena</span></h2>
-            <a href="{{ route('galeri.index') }}" class="btn btn-sm btn-outline-light">Lihat Semua Galeri</a>
-        </div>
+        <h2 class="section-title mb-4">Fasilitas <span>Kenji Arena</span></h2>
         <div class="row g-3">
-            @foreach ($galeri as $item)
+            @foreach (array_filter(array_map('trim', explode("\n", (string) $site->get('fasilitas')))) as $item)
                 <div class="col-sm-6 col-lg-4">
-                    <a href="{{ route('galeri.index', ['kategori' => $item->kategori]) }}" class="card-kenji h-100 overflow-hidden d-flex flex-column text-decoration-none text-reset">
-                        <div style="height: 200px; background: #0f172a; overflow: hidden;">
-                            @if ($item->fotoUrl())
-                                <img src="{{ $item->fotoUrl() }}" alt="{{ $item->judul }}" class="w-100 h-100" style="object-fit: cover;">
-                            @endif
-                        </div>
-                        <div class="p-3">
-                            <span class="badge mb-2 {{ $item->kategori === 'event' ? 'bg-warning text-dark' : ($item->kategori === 'pemain' ? 'bg-primary' : 'bg-success') }}">
-                                {{ $item->labelKategori() }}
-                            </span>
-                            <div class="fw-bold">{{ $item->judul }}</div>
-                            @if ($item->keterangan)
-                                <div class="small text-secondary mt-1">{{ \Illuminate\Support\Str::limit($item->keterangan, 75) }}</div>
-                            @endif
-                        </div>
-                    </a>
+                    <div class="card-kenji p-3 d-flex align-items-center gap-3">
+                        <span class="live-dot mb-0"></span>
+                        <span class="fw-semibold">{{ $item }}</span>
+                    </div>
                 </div>
             @endforeach
         </div>
     </div>
 </section>
-@endif
 
 {{-- ============ LOKASI ============ --}}
 @php

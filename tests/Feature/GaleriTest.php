@@ -67,11 +67,15 @@ class GaleriTest extends TestCase
         $fotoPemain = Galeri::where('kategori', 'pemain')->firstOrFail();
         Storage::disk('public')->assertExists($fotoPemain->foto);
 
-        // 2. Publik melihat galeri & filter kategori
+        // 2. Publik melihat galeri melalui halaman /galeri (tidak ditampilkan di Beranda) & filter kategori
         auth()->logout();
         $this->get(route('beranda'))
             ->assertOk()
             ->assertSee('Galeri')
+            ->assertDontSee('Lihat Semua Galeri');
+
+        $this->get(route('galeri.index'))
+            ->assertOk()
             ->assertSee('Skuad Futsal Pedekik')
             ->assertSee('Final Kenji Cup 2026');
 
