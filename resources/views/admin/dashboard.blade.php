@@ -54,9 +54,9 @@
                                     <button type="submit" class="btn btn-sm btn-success">Konfirmasi</button>
                                 </form>
                             @elseif ($b->status === 'dikonfirmasi')
-                                <form method="POST" action="{{ route('admin.pemesanan.selesai', $b) }}" class="d-inline">
+                                <form method="POST" action="{{ route('admin.pemesanan.batalkan', $b) }}" class="d-inline" onsubmit="return confirm('Batalkan booking ini? Jadwal akan kembali tersedia.')">
                                     @csrf
-                                    <button type="submit" class="btn btn-sm btn-outline-success">Selesai</button>
+                                    <button type="submit" class="btn btn-sm btn-outline-danger">Dibatalkan</button>
                                 </form>
                             @else
                                 <span class="small text-secondary">-</span>
