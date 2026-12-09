@@ -110,6 +110,7 @@ Route::prefix('admin')->name('admin.')->middleware('admin')->group(function () {
     Route::get('pemesanan', [BookingController::class, 'index'])->name('pemesanan.index');
     Route::post('pemesanan/{booking}/konfirmasi', [BookingController::class, 'konfirmasi'])->name('pemesanan.konfirmasi');
     Route::post('pemesanan/{booking}/tolak', [BookingController::class, 'tolak'])->name('pemesanan.tolak');
+    Route::post('pemesanan/{booking}/batalkan', [BookingController::class, 'batalkan'])->name('pemesanan.batalkan');
     Route::post('pemesanan/{booking}/selesai', [BookingController::class, 'selesai'])->name('pemesanan.selesai');
 
     Route::get('rekapan', [RekapanController::class, 'index'])->name('rekapan.index');

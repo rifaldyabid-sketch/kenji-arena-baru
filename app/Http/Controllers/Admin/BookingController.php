@@ -132,6 +132,30 @@ class BookingController extends Controller
         return back()->with('sukses', "Booking {$booking->kode} ditolak.");
     }
 
+    public function batalkan(Request $request, Booking $booking)
+    {
+        if (! in_array($booking->status, ['menunggu', 'dikonfirmasi'], true)) {
+            return back()->with('error', 'Booking ini sudah tidak bisa dibatalkan.');
+        }
+
+        $alasan = trim((string) $request->input('catatan_admin', ''));
+        $catatan = $alasan !== '' ? $alasan : 'Dibatalkan oleh admin.';
+
+        $booking->update([
+            'status' => 'ditolak',
+            'catatan_admin' => $catatan,
+        ]);
+
+        $booking->pembayaran()->whereIn('status', ['menunggu', 'diverifikasi'])->update([
+            'status' => 'ditolak',
+            'catatan' => $catatan,
+            'diverifikasi_oleh' => $request->user()->id,
+            'diverifikasi_at' => now(),
+        ]);
+
+        return back()->with('sukses', "Booking {$booking->kode} dibatalkan dan jadwal kembali tersedia.");
+    }
+
     public function selesai(Booking $booking)
     {
         if ($booking->status !== 'dikonfirmasi') {

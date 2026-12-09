@@ -245,9 +245,9 @@
                                         &check; Pembayaran &amp; Booking Sukses
                                     </div>
                                     @if ($booking->status === 'dikonfirmasi')
-                                        <form method="POST" action="{{ route('admin.pemesanan.selesai', $booking) }}">
+                                        <form method="POST" action="{{ route('admin.pemesanan.batalkan', $booking) }}" onsubmit="return confirm('Batalkan booking ini? Jadwal akan kembali tersedia.')">
                                             @csrf
-                                            <button class="btn btn-sm btn-outline-success w-100">Tandai Pemakaian Selesai</button>
+                                            <button class="btn btn-sm btn-outline-danger w-100">Dibatalkan</button>
                                         </form>
                                     @endif
                                 @else
@@ -301,9 +301,9 @@
                                     <div class="rounded-2 py-2 px-3 text-center fw-bold small mb-2" style="background:#dcfce7;color:#166534;border:1px solid #86efac;">
                                         &check; Booking Dikonfirmasi
                                     </div>
-                                    <form method="POST" action="{{ route('admin.pemesanan.selesai', $booking) }}">
+                                    <form method="POST" action="{{ route('admin.pemesanan.batalkan', $booking) }}" onsubmit="return confirm('Batalkan booking ini? Jadwal akan kembali tersedia.')">
                                         @csrf
-                                        <button class="btn btn-sm btn-outline-success w-100">Tandai Pemakaian Selesai</button>
+                                        <button class="btn btn-sm btn-outline-danger w-100">Dibatalkan</button>
                                     </form>
                                 @elseif ($booking->status === 'selesai')
                                     <div class="rounded-2 py-2 px-3 text-center fw-bold small" style="background:#dcfce7;color:#166534;border:1px solid #86efac;">
