@@ -40,7 +40,6 @@
                         ['admin.event.index', 'Kelola event & turnamen', 'Event'],
                         ['admin.galeri.index', 'Kelola galeri foto', 'Galeri'],
                         ['admin.slider.index', 'Kelola slider beranda', 'Slider Beranda'],
-                        ['admin.chat.index', 'Chat pelanggan', 'Chat Pelanggan'],
                         ['admin.users.index', 'Kelola akun pengguna', 'Kelola Pengguna'],
                         ['admin.security.index', 'Pusat keamanan & audit', 'Security Center'],
                         ['admin.pengaturan.index', 'Pengaturan website', 'Pengaturan'],
@@ -59,7 +58,6 @@
                     $badgeByRoute = [
                         'admin.pemesanan.index' => ['id' => 'nav-booking-badge', 'count' => $pemesananBadgeCount, 'class' => 'bg-danger text-white shadow-sm'],
                         'admin.event.index' => ['id' => 'nav-event-badge', 'count' => $notifCounts['event'] ?? 0, 'class' => 'bg-success'],
-                        'admin.chat.index' => ['id' => 'nav-chat-badge', 'count' => $notifCounts['chat'] ?? 0, 'class' => 'bg-primary'],
                     ];
                 @endphp
                 @foreach ($menu as [$rute, $label, $judulPendek])

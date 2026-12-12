@@ -48,10 +48,32 @@
             <label class="form-label" for="jam_tutup">Jam tutup (1-24)</label>
             <input type="number" id="jam_tutup" name="jam_tutup" class="form-control" min="1" max="24" value="{{ old('jam_tutup', $pengaturan['jam_tutup'] ?? 24) }}" required>
         </div>
+        @php
+            $waPengaturanTesUrl = \App\Support\Fmt::whatsappUrl(
+                old('telepon', $pengaturan['telepon'] ?? ''),
+                'Halo Admin '.($pengaturan['nama_brand'] ?? 'Kenji Arena').', ini pesan tes tombol Hubungi Admin.'
+            );
+            $waPengaturanLink = \App\Support\Fmt::whatsappUrl(old('telepon', $pengaturan['telepon'] ?? ''));
+        @endphp
         <div class="col-md-6">
-            <label class="form-label" for="telepon">Telepon / WhatsApp</label>
-            <input type="text" id="telepon" name="telepon" class="form-control" value="{{ old('telepon', $pengaturan['telepon'] ?? '') }}">
-            <div class="small text-secondary mt-1">Digunakan otomatis untuk tombol <strong>Hubungi Admin</strong> langsung ke WhatsApp (contoh: 082268693899).</div>
+            <div class="d-flex justify-content-between align-items-center mb-1">
+                <label class="form-label mb-0" for="telepon">Telepon / WhatsApp Admin (Hubungi Admin)</label>
+                @if ($waPengaturanTesUrl)
+                    <span class="badge bg-success">WhatsApp Aktif</span>
+                @endif
+            </div>
+            <div class="input-group">
+                <input type="text" id="telepon" name="telepon" class="form-control" value="{{ old('telepon', $pengaturan['telepon'] ?? '') }}" placeholder="Contoh: 082268693899">
+                @if ($waPengaturanTesUrl)
+                    <a href="{{ $waPengaturanTesUrl }}" target="_blank" rel="noopener noreferrer" class="btn btn-outline-success">Tes Buka WA</a>
+                @endif
+            </div>
+            <div class="small text-secondary mt-1">
+                Digunakan otomatis untuk tombol <strong>Hubungi Admin</strong> langsung ke WhatsApp.
+                @if ($waPengaturanLink)
+                    <br>Tautan aktif: <a href="{{ $waPengaturanTesUrl }}" target="_blank" rel="noopener noreferrer" class="fw-semibold text-success text-decoration-none">{{ $waPengaturanLink }}</a>
+                @endif
+            </div>
         </div>
         <div class="col-12">
             <label class="form-label" for="alamat">Alamat (bagian Lokasi)</label>
