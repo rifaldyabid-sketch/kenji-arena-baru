@@ -300,24 +300,42 @@
     );
     $lokasiItems = $lapangan
         ->filter(fn ($l) => trim((string) $l->alamat) !== '')
-        ->map(fn ($l) => [
-            'nama' => $l->nama,
-            'alamat' => trim((string) $l->alamat),
-        ])
-        ->values();
+        ->values()
+        ->map(function ($l, $i) {
+            $alamat = trim((string) $l->alamat);
+            $q = rawurlencode($l->nama.', '.$alamat);
+
+            // Lapangan Utama memakai koordinat persis Google Maps Kenji Futsal (1.499073, 102.111582)
+            if ($i === 0) {
+                return [
+                    'nama' => $l->nama,
+                    'alamat' => $alamat,
+                    'embed' => 'https://maps.google.com/maps?q=1.499073,102.111582&hl=id&z=17&output=embed',
+                    'open' => 'https://maps.app.goo.gl/MLQpY6XDuU7RXYQQ9',
+                ];
+            }
+
+            return [
+                'nama' => $l->nama,
+                'alamat' => $alamat,
+                'embed' => 'https://maps.google.com/maps?q='.$q.'&hl=id&z=16&output=embed',
+                'open' => 'https://www.google.com/maps/search/?api=1&query='.$q,
+            ];
+        });
 
     if ($lokasiItems->isEmpty()) {
         $alamatDefault = trim((string) $site->get('alamat', 'Kenji Arena, Bengkalis, Riau'));
         $lokasiItems = collect([[
             'nama' => $site->get('nama_brand', 'Kenji Arena'),
             'alamat' => $alamatDefault,
+            'embed' => 'https://maps.google.com/maps?q=1.499073,102.111582&hl=id&z=17&output=embed',
+            'open' => 'https://maps.app.goo.gl/MLQpY6XDuU7RXYQQ9',
         ]]);
     }
 
     $lokasiAwal = $lokasiItems->first();
-    $mapsQueryAwal = rawurlencode($lokasiAwal['nama'].', '.$lokasiAwal['alamat']);
-    $mapsEmbedAwal = 'https://maps.google.com/maps?q='.$mapsQueryAwal.'&t=&z=16&ie=UTF8&iwloc=&output=embed';
-    $mapsOpenAwal = 'https://www.google.com/maps/search/?api=1&query='.$mapsQueryAwal;
+    $mapsEmbedAwal = $lokasiAwal['embed'];
+    $mapsOpenAwal = $lokasiAwal['open'];
 @endphp
 <section class="section" id="lokasi">
     <div class="container">
@@ -330,15 +348,12 @@
                 @if ($lokasiItems->count() > 1)
                     <div class="d-flex flex-wrap gap-2 mb-3" id="lokasi-tabs">
                         @foreach ($lokasiItems as $idx => $lok)
-                            @php
-                                $qItem = rawurlencode($lok['nama'].', '.$lok['alamat']);
-                            @endphp
                             <button type="button"
                                     class="btn btn-sm {{ $idx === 0 ? 'btn-primary' : 'btn-outline-light' }} rounded-pill px-3 fw-semibold btn-pilih-lokasi"
                                     data-nama="{{ $lok['nama'] }}"
                                     data-alamat="{{ $lok['alamat'] }}"
-                                    data-embed="https://maps.google.com/maps?q={{ $qItem }}&t=&z=16&ie=UTF8&iwloc=&output=embed"
-                                    data-open="https://www.google.com/maps/search/?api=1&query={{ $qItem }}">
+                                    data-embed="{{ $lok['embed'] }}"
+                                    data-open="{{ $lok['open'] }}">
                                 {{ $lok['nama'] }}
                             </button>
                         @endforeach
