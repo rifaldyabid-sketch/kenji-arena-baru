@@ -315,6 +315,16 @@
                 ];
             }
 
+            // Lapangan 2 memakai koordinat persis Google Maps (1.4765242, 102.11788)
+            if ($i === 1) {
+                return [
+                    'nama' => $l->nama,
+                    'alamat' => $alamat,
+                    'embed' => 'https://maps.google.com/maps?q=1.4765242,102.11788&hl=id&z=17&output=embed',
+                    'open' => 'https://maps.app.goo.gl/uUEUeHRdp1CPfJux5',
+                ];
+            }
+
             return [
                 'nama' => $l->nama,
                 'alamat' => $alamat,
