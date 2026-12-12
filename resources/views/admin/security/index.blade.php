@@ -17,6 +17,23 @@
         flex-wrap: wrap;
         gap: .45rem;
     }
+    @media (max-width: 767.98px) {
+        .sec-hero {
+            padding: 1.1rem 1.15rem;
+        }
+        .sec-nav {
+            flex-wrap: nowrap;
+            overflow-x: auto;
+            -webkit-overflow-scrolling: touch;
+            padding-bottom: .35rem;
+        }
+        .sec-nav-link {
+            white-space: nowrap;
+            flex-shrink: 0;
+            font-size: .8rem;
+            padding: .42rem .78rem;
+        }
+    }
     .sec-nav-link {
         border-radius: 10px;
         padding: .48rem .9rem;

@@ -1880,9 +1880,122 @@ input[type="date"] {
 @media (max-width: 991.98px) {
     .kenji-slider,
     .kenji-slider-track {
-        min-height: 340px;
+        min-height: 360px;
     }
     .kenji-slide-body {
-        padding: 1.25rem 1.25rem 3.1rem;
+        padding: 1.25rem 1.25rem 3.4rem;
+    }
+    .hero {
+        padding: 2.2rem 0 2.6rem;
+    }
+    .hero h1 {
+        font-size: clamp(2.05rem, 7.5vw, 3.1rem);
+        line-height: 1.06;
+    }
+    .hero .lead {
+        font-size: .96rem;
+    }
+    .site-nav .navbar-collapse {
+        background: rgba(7, 15, 29, .97);
+        border: 1px solid rgba(59, 130, 246, .25);
+        border-radius: 14px;
+        padding: .85rem 1rem;
+        margin-top: .75rem;
+        box-shadow: 0 14px 32px rgba(0, 0, 0, .45);
+    }
+    .site-nav .navbar-nav .nav-link {
+        padding: .55rem .5rem;
+        border-bottom: 1px solid rgba(255, 255, 255, .06);
+    }
+    .site-nav .navbar-nav .nav-item:last-child .nav-link {
+        border-bottom: 0;
+    }
+}
+
+@media (max-width: 575.98px) {
+    html, body {
+        overflow-x: hidden;
+    }
+    .promo-bar .container {
+        justify-content: center !important;
+        text-align: center;
+        font-size: .74rem;
+        gap: .35rem !important;
+    }
+    .hero {
+        padding: 1.65rem 0 2.15rem;
+    }
+    .hero .btn-kenji,
+    .hero .btn-outline-light {
+        width: 100%;
+        justify-content: center;
+        text-align: center;
+    }
+    .live-card {
+        padding: 1.15rem !important;
+    }
+    .live-card .d-flex.justify-content-between.align-items-start {
+        flex-wrap: wrap;
+        gap: .5rem;
+    }
+    .live-card .text-end {
+        text-align: left !important;
+    }
+    .kenji-slider,
+    .kenji-slider-track {
+        min-height: 390px;
+        border-radius: 15px;
+    }
+    .kenji-slide-body {
+        padding: 1.1rem 1.1rem 3.55rem;
+    }
+    .kenji-slide-kicker {
+        font-size: .68rem;
+        padding: .22rem .58rem;
+        margin-bottom: .5rem;
+    }
+    .kenji-slide-title {
+        font-size: 1.55rem;
+        margin-bottom: .35rem;
+    }
+    .kenji-slide-desc {
+        font-size: .84rem;
+        line-height: 1.45;
+        margin-bottom: .7rem;
+        display: -webkit-box;
+        -webkit-line-clamp: 3;
+        -webkit-box-orient: vertical;
+        overflow: hidden;
+    }
+    .kenji-slide-chip {
+        font-size: .7rem;
+        padding: .2rem .48rem;
+    }
+    .kenji-slide-thumb {
+        width: 46px;
+        height: 34px;
+    }
+    .kenji-slider-controls {
+        left: 1.1rem;
+        right: 1.1rem;
+        bottom: .8rem;
+    }
+    .section {
+        padding: 2.5rem 0;
+    }
+    .section-title {
+        font-size: 1.85rem;
+    }
+    .table-responsive {
+        -webkit-overflow-scrolling: touch;
+    }
+    .form-control,
+    .form-select {
+        font-size: 16px;
+    }
+    .site-footer .container {
+        justify-content: center !important;
+        text-align: center;
+        font-size: .82rem;
     }
 }
