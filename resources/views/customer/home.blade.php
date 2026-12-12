@@ -35,7 +35,10 @@
                                     <div class="fw-bold mt-2">{{ $utama->nama }}</div>
                                     <div class="small text-secondary">{{ \Illuminate\Support\Str::limit($utama->fasilitas, 95) }}</div>
                                 </div>
-                                <div class="text-end small text-secondary flex-shrink-0">{{ \Carbon\Carbon::parse($hariIni)->translatedFormat('l, d F Y') }}</div>
+                                <div class="text-end small text-secondary flex-shrink-0">
+                                    <div>{{ \Carbon\Carbon::parse($hariIni)->translatedFormat('l, d F Y') }}</div>
+                                    <div class="fw-semibold" style="color: var(--hijau)" data-live-clock="time">{{ now()->format('H:i:s') }} WIB</div>
+                                </div>
                             </div>
 
                             <div class="d-flex justify-content-between align-items-center mb-2">

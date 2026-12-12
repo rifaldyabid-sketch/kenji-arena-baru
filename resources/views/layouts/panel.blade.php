@@ -115,6 +115,7 @@
                 </div>
                 @auth
                     <div class="d-flex align-items-center gap-2">
+                        <span class="badge bg-light text-dark border d-none d-sm-inline-block" data-live-clock="short">{{ now()->format('d M Y') }} • {{ now()->format('H:i:s') }} WIB</span>
                         @if (auth()->user()->isPelanggan())
                             <div id="user-notif-root"
                                  class="dropdown"
@@ -202,6 +203,7 @@
 </div>
 <div id="user-notif-toast-stack" class="admin-notif-toast-stack" aria-live="polite" aria-atomic="true"></div>
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<script src="{{ asset('js/live-clock.js') }}?v={{ filemtime(public_path('js/live-clock.js')) }}"></script>
 <script src="{{ asset('js/ui-motion.js') }}?v={{ filemtime(public_path('js/ui-motion.js')) }}"></script>
 @auth
     @if (auth()->user()->isPelanggan())

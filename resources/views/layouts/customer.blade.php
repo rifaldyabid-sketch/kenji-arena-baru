@@ -20,7 +20,8 @@
                 'Halo Admin '.$site->get('nama_brand', 'Kenji Arena').', saya ingin bertanya mengenai booking lapangan.'
             );
         @endphp
-        <span class="d-flex flex-wrap gap-3">
+        <span class="d-flex flex-wrap gap-3 align-items-center">
+            <span class="fw-semibold" data-live-clock="full">{{ now()->translatedFormat('l, d F Y') }} • {{ now()->format('H:i:s') }} WIB</span>
             <span>Buka Setiap Hari: {{ sprintf('%02d:00', $site->get('jam_buka', 8)) }} - {{ sprintf('%02d:00', $site->get('jam_tutup', 24)) }}</span>
             @if ($waTopUrl)
                 <a href="{{ $waTopUrl }}" target="_blank" rel="noopener noreferrer" class="text-reset text-decoration-none fw-semibold">
@@ -102,6 +103,7 @@
 <script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/gsap.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/ScrollTrigger.min.js"></script>
 <script src="{{ asset('js/gsap-reveal.js') }}?v={{ filemtime(public_path('js/gsap-reveal.js')) }}"></script>
+<script src="{{ asset('js/live-clock.js') }}?v={{ filemtime(public_path('js/live-clock.js')) }}"></script>
 <script src="{{ asset('js/ui-motion.js') }}?v={{ filemtime(public_path('js/ui-motion.js')) }}"></script>
 @include('partials._session-guard')
 @stack('skrip')
