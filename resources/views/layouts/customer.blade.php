@@ -64,7 +64,7 @@
                     <a href="{{ auth()->user()->isAdmin() ? route('admin.dashboard') : route('user.dashboard') }}" class="badge-admin text-decoration-none">Halo, {{ auth()->user()->name }}</a>
                     <form method="POST" action="{{ route('logout') }}" class="d-inline">
                         @csrf
-                        <button type="submit" class="btn btn-dashboard px-3 py-2 d-inline-flex align-items-center gap-2">
+                        <button type="submit" class="btn btn-danger px-3 py-2 fw-semibold d-inline-flex align-items-center gap-2">
                             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                                 <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/>
                                 <polyline points="14 17 19 12 14 7"/>
