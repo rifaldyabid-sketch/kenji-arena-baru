@@ -4,7 +4,9 @@ namespace App\Http\Controllers\Customer;
 
 use App\Http\Controllers\Controller;
 use App\Models\Booking;
+use App\Models\Event;
 use App\Models\Galeri;
+use App\Models\HomeSlide;
 use App\Models\Lapangan;
 use App\Models\Setting;
 use App\Services\BookingService;
@@ -27,6 +29,7 @@ class HomeController extends Controller
         $hariIni = now()->toDateString();
 
         $ringkasan = $utama ? BookingService::ringkasan($utama, $hariIni) : null;
+        $slotHariIni = $utama ? BookingService::gridSlot($utama, $hariIni) : [];
 
         $path = Setting::get('background_hero');
         $backgroundUrl = ($path && Storage::disk('public')->exists($path))
@@ -37,8 +40,28 @@ class HomeController extends Controller
             ? Galeri::latest()->limit(6)->get()
             : collect();
 
+        $latestEvent = Schema::hasTable('events')
+            ? Event::publik()->orderByDesc('tanggal_mulai')->first()
+            : null;
+
+        HomeSlide::ensureDefaults();
+        $homeSlides = Schema::hasTable('home_slides')
+            ? HomeSlide::where('is_active', true)->orderBy('urutan')->orderBy('id')->get()
+            : collect();
+
         return response()
-            ->view('customer.home', compact('lapangan', 'segeraHadir', 'utama', 'ringkasan', 'hariIni', 'backgroundUrl', 'galeri'))
+            ->view('customer.home', compact(
+                'lapangan',
+                'segeraHadir',
+                'utama',
+                'ringkasan',
+                'slotHariIni',
+                'hariIni',
+                'backgroundUrl',
+                'galeri',
+                'latestEvent',
+                'homeSlides'
+            ))
             ->header('Cache-Control', 'no-store, no-cache, must-revalidate, max-age=0')
             ->header('Pragma', 'no-cache');
     }

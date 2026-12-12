@@ -39,6 +39,7 @@
                         ['admin.peraturan.index', 'Kelola peraturan lapangan', 'Peraturan'],
                         ['admin.event.index', 'Kelola event & turnamen', 'Event'],
                         ['admin.galeri.index', 'Kelola galeri foto', 'Galeri'],
+                        ['admin.slider.index', 'Kelola slider beranda', 'Slider Beranda'],
                         ['admin.chat.index', 'Chat pelanggan', 'Chat Pelanggan'],
                         ['admin.users.index', 'Kelola akun pengguna', 'Kelola Pengguna'],
                         ['admin.security.index', 'Pusat keamanan & audit', 'Security Center'],

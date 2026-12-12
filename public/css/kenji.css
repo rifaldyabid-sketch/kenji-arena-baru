@@ -1688,3 +1688,201 @@ input[type="date"] {
     display: inline-block;
     will-change: transform, opacity;
 }
+
+/* ==================== AUTOMATIC HOME SLIDER (DARK NAVY + BLUE ACCENT) ==================== */
+.kenji-slider {
+    position: relative;
+    min-height: 360px;
+    height: 100%;
+    border-radius: 18px;
+    overflow: hidden;
+    background: linear-gradient(135deg, #071426 0%, #0e2445 60%, #15366b 100%);
+    border: 1px solid rgba(59, 130, 246, .35);
+    box-shadow: 0 18px 42px rgba(3, 10, 24, .48);
+}
+.kenji-slider-progress {
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 3px;
+    background: rgba(255, 255, 255, .12);
+    z-index: 6;
+}
+.kenji-slider-progress-fill {
+    height: 100%;
+    width: 0%;
+    background: linear-gradient(90deg, #3b82f6, var(--hijau));
+}
+.kenji-slider-track {
+    position: relative;
+    width: 100%;
+    height: 100%;
+    min-height: 360px;
+}
+.kenji-slide {
+    position: absolute;
+    inset: 0;
+    opacity: 0;
+    visibility: hidden;
+    transform: translateX(24px);
+    transition: opacity .65s cubic-bezier(.22, 1, .36, 1), transform .65s cubic-bezier(.22, 1, .36, 1), visibility .65s;
+    display: flex;
+    align-items: flex-end;
+    z-index: 1;
+}
+.kenji-slide.is-active {
+    opacity: 1;
+    visibility: visible;
+    transform: translateX(0);
+    z-index: 2;
+}
+.kenji-slide-bg {
+    position: absolute;
+    inset: 0;
+    background-size: cover;
+    background-position: center;
+    transform: scale(1);
+    transition: transform 6s ease-out;
+}
+.kenji-slide.is-active .kenji-slide-bg {
+    transform: scale(1.07);
+}
+.kenji-slide-overlay {
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(180deg, rgba(7, 20, 38, .32) 0%, rgba(7, 20, 38, .78) 52%, rgba(5, 14, 28, .96) 100%);
+}
+.kenji-slide-body {
+    position: relative;
+    z-index: 3;
+    width: 100%;
+    padding: 1.65rem 1.75rem 3.1rem;
+    color: #f8fafc;
+}
+.kenji-slide-kicker {
+    display: inline-flex;
+    align-items: center;
+    gap: .4rem;
+    font-size: .72rem;
+    font-weight: 700;
+    letter-spacing: .09em;
+    text-transform: uppercase;
+    padding: .28rem .7rem;
+    border-radius: 999px;
+    background: rgba(37, 99, 235, .28);
+    border: 1px solid rgba(96, 165, 250, .48);
+    color: #93c5fd;
+    margin-bottom: .65rem;
+}
+.kenji-slide-title {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: clamp(1.65rem, 2.5vw, 2.25rem);
+    letter-spacing: .03em;
+    line-height: 1.08;
+    margin-bottom: .45rem;
+    color: #ffffff;
+}
+.kenji-slide-desc {
+    font-size: .9rem;
+    color: #cbd5e1;
+    max-width: 560px;
+    margin-bottom: .85rem;
+}
+.kenji-slide-meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .45rem;
+    margin-bottom: 1rem;
+}
+.kenji-slide-chip {
+    font-size: .75rem;
+    font-weight: 600;
+    padding: .24rem .6rem;
+    border-radius: 8px;
+    background: rgba(15, 23, 42, .72);
+    border: 1px solid rgba(148, 163, 184, .28);
+    color: #e2e8f0;
+}
+.kenji-slide-chip.ok {
+    border-color: rgba(34, 197, 94, .5);
+    color: #86efac;
+}
+.kenji-slide-chip.booked {
+    border-color: rgba(239, 68, 68, .55);
+    color: #fca5a5;
+}
+.kenji-slide-thumbs {
+    display: flex;
+    gap: .45rem;
+    margin-bottom: .95rem;
+}
+.kenji-slide-thumb {
+    width: 54px;
+    height: 38px;
+    border-radius: 7px;
+    object-fit: cover;
+    border: 1px solid rgba(255, 255, 255, .32);
+    box-shadow: 0 4px 10px rgba(0, 0, 0, .35);
+}
+.kenji-slider-controls {
+    position: absolute;
+    left: 1.5rem;
+    right: 1.5rem;
+    bottom: .95rem;
+    z-index: 5;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 1rem;
+}
+.kenji-slider-dots {
+    display: flex;
+    align-items: center;
+    gap: .45rem;
+}
+.kenji-slider-dot {
+    width: 10px;
+    height: 10px;
+    border-radius: 999px;
+    border: 0;
+    padding: 0;
+    background: rgba(255, 255, 255, .32);
+    transition: width .25s ease, background .25s ease;
+    cursor: pointer;
+}
+.kenji-slider-dot.is-active {
+    width: 26px;
+    background: var(--hijau);
+}
+.kenji-slider-arrows {
+    display: flex;
+    gap: .4rem;
+}
+.kenji-slider-btn {
+    width: 34px;
+    height: 34px;
+    border-radius: 999px;
+    border: 1px solid rgba(255, 255, 255, .28);
+    background: rgba(7, 20, 38, .68);
+    color: #fff;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: background .18s ease, border-color .18s ease, transform .18s ease;
+}
+.kenji-slider-btn:hover {
+    background: #2563eb;
+    border-color: #60a5fa;
+    transform: translateY(-1px);
+}
+@media (max-width: 991.98px) {
+    .kenji-slider,
+    .kenji-slider-track {
+        min-height: 340px;
+    }
+    .kenji-slide-body {
+        padding: 1.25rem 1.25rem 3.1rem;
+    }
+}

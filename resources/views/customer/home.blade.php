@@ -2,42 +2,52 @@
 
 @section('konten')
 
-{{-- ============ HERO + LIVE STATUS ============ --}}
+{{-- ============ HERO + LIVE STATUS & AUTOMATIC SLIDER ============ --}}
 @php
     $heroBg = $backgroundUrl ?: asset('img/hero-futsal.jpg');
+    $fallbackSlideImg = ($utama && $utama->fotoUrl()) ? $utama->fotoUrl() : $heroBg;
+    $fasilitasSlideList = array_values(array_filter(array_map('trim', explode("\n", (string) $site->get('fasilitas')))));
+    $slotBookedCount = count(array_filter($slotHariIni ?? [], fn ($st) => $st !== 'tersedia'));
+    $slotKosongCount = count(array_filter($slotHariIni ?? [], fn ($st) => $st === 'tersedia'));
 @endphp
 <section class="hero hero-photo" style="background-image: url('{{ $heroBg }}')">
     <div class="container">
-        <div class="row align-items-center g-5">
-            <div class="col-lg-7">
+        <div class="row align-items-center mb-4 pb-lg-2">
+            <div class="col-lg-9">
                 <span class="hero-badge">{{ strtoupper($site->get('tagline')) }}</span>
                 <h1>
                     WUJUDKAN AKSI TERBAIKMU DI<br>
                     <span class="gradasi">KENJI ARENA SPORT</span>
                 </h1>
-                <p class="lead">{{ $site->get('deskripsi_hero') }}</p>
-                <div class="d-flex flex-wrap gap-3 mt-4">
+                <p class="lead mb-3">{{ $site->get('deskripsi_hero') }}</p>
+                <div class="d-flex flex-wrap gap-3">
                     <a href="{{ auth()->check() ? route('jadwal') : route('daftar') }}" class="btn btn-kenji">Pesan Lapangan</a>
+                    <a href="{{ route('jadwal.publik') }}" class="btn btn-outline-light px-4 py-2 fw-semibold">Cek Jadwal Lapangan</a>
                 </div>
             </div>
+        </div>
 
-            <div class="col-lg-5">
+        <div class="row g-4 align-items-stretch">
+            {{-- Kolom Kiri: LIVE STATUS LAPANGAN HARI INI (dipertahankan penuh) --}}
+            <div class="col-lg-5 d-flex">
                 @if ($utama && $ringkasan)
-                    <div class="card-kenji live-card">
-                        <div class="d-flex justify-content-between align-items-start mb-3">
-                            <div>
-                                <div class="live-label"><span class="live-dot"></span>LIVE STATUS LAPANGAN HARI INI</div>
-                                <div class="fw-bold mt-2">{{ $utama->nama }}</div>
-                                <div class="small text-secondary">{{ $utama->fasilitas }}</div>
+                    <div class="card-kenji live-card w-100 d-flex flex-column justify-content-between">
+                        <div>
+                            <div class="d-flex justify-content-between align-items-start mb-3 gap-2">
+                                <div>
+                                    <div class="live-label"><span class="live-dot"></span>LIVE STATUS LAPANGAN HARI INI</div>
+                                    <div class="fw-bold mt-2">{{ $utama->nama }}</div>
+                                    <div class="small text-secondary">{{ \Illuminate\Support\Str::limit($utama->fasilitas, 95) }}</div>
+                                </div>
+                                <div class="text-end small text-secondary flex-shrink-0">{{ \Carbon\Carbon::parse($hariIni)->translatedFormat('l, d F Y') }}</div>
                             </div>
-                            <div class="text-end small text-secondary">{{ \Carbon\Carbon::parse($hariIni)->translatedFormat('l, d F Y') }}</div>
-                        </div>
 
-                        <div class="d-flex justify-content-between align-items-center mb-2">
-                            <span class="small text-secondary">Ketersediaan hari ini</span>
-                            <span class="fw-bold" style="color: var(--hijau)">{{ $ringkasan['kosong'] }} / {{ $ringkasan['total'] }} slot kosong</span>
+                            <div class="d-flex justify-content-between align-items-center mb-2">
+                                <span class="small text-secondary">Ketersediaan hari ini</span>
+                                <span class="fw-bold" style="color: var(--hijau)">{{ $ringkasan['kosong'] }} / {{ $ringkasan['total'] }} slot kosong</span>
+                            </div>
+                            <div class="progress-kenji mb-4"><div style="width: {{ $ringkasan['persen'] }}%"></div></div>
                         </div>
-                        <div class="progress-kenji mb-4"><div style="width: {{ $ringkasan['persen'] }}%"></div></div>
 
                         <div class="row g-2">
                             <div class="col-6">
@@ -55,8 +65,121 @@
                         </div>
                     </div>
                 @else
-                    <div class="card-kenji live-card">
+                    <div class="card-kenji live-card w-100">
                         <p class="mb-0 text-secondary">Belum ada lapangan aktif. Tambahkan lapangan di dashboard admin.</p>
+                    </div>
+                @endif
+            </div>
+
+            {{-- Kolom Kanan: AUTOMATIC CONTENT SLIDER (4 Kategori: Galeri, Jadwal, Fasilitas, Event) --}}
+            <div class="col-lg-7 d-flex">
+                @if (isset($homeSlides) && $homeSlides->isNotEmpty())
+                    <div id="kenji-home-slider" class="kenji-slider w-100" data-interval="5000" aria-roledescription="carousel" aria-label="Sorotan Kenji Arena">
+                        <div class="kenji-slider-progress"><div class="kenji-slider-progress-fill"></div></div>
+
+                        <div class="kenji-slider-track">
+                            @foreach ($homeSlides as $idx => $slide)
+                                @php
+                                    $slideBg = $slide->coverUrl();
+                                    $slideUrl = route('jadwal.publik');
+                                    $slideTitle = $slide->judul;
+                                    $slideDesc = $slide->deskripsi;
+
+                                    if ($slide->kategori === 'galeri') {
+                                        $slideUrl = route('galeri.index');
+                                        if (! $slideBg && $galeri->isNotEmpty()) {
+                                            $slideBg = $galeri->first()->fotoUrl();
+                                        }
+                                    } elseif ($slide->kategori === 'jadwal') {
+                                        $slideUrl = route('jadwal.publik');
+                                    } elseif ($slide->kategori === 'fasilitas') {
+                                        $slideUrl = '#fasilitas';
+                                    } elseif ($slide->kategori === 'event') {
+                                        if ($latestEvent) {
+                                            $slideUrl = route('event.show', $latestEvent);
+                                            $slideTitle = $latestEvent->judul;
+                                            if ($latestEvent->deskripsi) {
+                                                $slideDesc = \Illuminate\Support\Str::limit(strip_tags($latestEvent->deskripsi), 150);
+                                            }
+                                            if (! $slideBg && $latestEvent->posterUrl()) {
+                                                $slideBg = $latestEvent->posterUrl();
+                                            }
+                                        } else {
+                                            $slideUrl = route('event.index');
+                                        }
+                                    }
+
+                                    $slideBg = $slideBg ?: $fallbackSlideImg;
+                                @endphp
+
+                                <article class="kenji-slide {{ $idx === 0 ? 'is-active' : '' }}"
+                                         data-slide-kategori="{{ $slide->kategori }}"
+                                         aria-hidden="{{ $idx === 0 ? 'false' : 'true' }}">
+                                    <div class="kenji-slide-bg" style="background-image: url('{{ $slideBg }}')"></div>
+                                    <div class="kenji-slide-overlay"></div>
+
+                                    <div class="kenji-slide-body">
+                                        <span class="kenji-slide-kicker">{{ $slide->subjudul ?: strtoupper($slide->kategori) }}</span>
+                                        <h2 class="kenji-slide-title">{{ $slideTitle }}</h2>
+                                        @if ($slideDesc)
+                                            <p class="kenji-slide-desc">{{ $slideDesc }}</p>
+                                        @endif
+
+                                        {{-- Konten dinamis nyata per kategori --}}
+                                        @if ($slide->kategori === 'galeri' && $galeri->isNotEmpty())
+                                            <div class="kenji-slide-thumbs">
+                                                @foreach ($galeri->take(4) as $g)
+                                                    @if ($g->fotoUrl())
+                                                        <img src="{{ $g->fotoUrl() }}" alt="{{ $g->judul }}" class="kenji-slide-thumb">
+                                                    @endif
+                                                @endforeach
+                                            </div>
+                                        @elseif ($slide->kategori === 'jadwal')
+                                            <div class="kenji-slide-meta">
+                                                <span class="kenji-slide-chip">Buka {{ sprintf('%02d:00', \App\Services\BookingService::jamBuka()) }}–{{ sprintf('%02d:00', \App\Services\BookingService::jamTutup()) }}</span>
+                                                <span class="kenji-slide-chip ok">{{ $slotKosongCount }} Slot Tersedia</span>
+                                                <span class="kenji-slide-chip booked">{{ $slotBookedCount }} Slot Booked</span>
+                                            </div>
+                                        @elseif ($slide->kategori === 'fasilitas' && count($fasilitasSlideList) > 0)
+                                            <div class="kenji-slide-meta">
+                                                @foreach (array_slice($fasilitasSlideList, 0, 4) as $fas)
+                                                    <span class="kenji-slide-chip">{{ \Illuminate\Support\Str::limit($fas, 28) }}</span>
+                                                @endforeach
+                                            </div>
+                                        @elseif ($slide->kategori === 'event')
+                                            <div class="kenji-slide-meta">
+                                                @if ($latestEvent)
+                                                    <span class="kenji-slide-chip">{{ $latestEvent->tanggalPelaksanaanLabel() }}</span>
+                                                    <span class="kenji-slide-chip ok">{{ $latestEvent->labelStatus() }}</span>
+                                                    <span class="kenji-slide-chip">Sisa {{ $latestEvent->sisaKuota() }} tim</span>
+                                                @else
+                                                    <span class="kenji-slide-chip">Pantau jadwal turnamen terbaru Kenji Arena</span>
+                                                @endif
+                                            </div>
+                                        @endif
+
+                                        <a href="{{ $slideUrl }}" class="btn btn-sm btn-kenji px-3 py-2">
+                                            {{ $slide->tombol_teks }}
+                                        </a>
+                                    </div>
+                                </article>
+                            @endforeach
+                        </div>
+
+                        <div class="kenji-slider-controls">
+                            <div class="kenji-slider-dots" role="tablist" aria-label="Navigasi slide">
+                                @foreach ($homeSlides as $idx => $slide)
+                                    <button type="button"
+                                            class="kenji-slider-dot {{ $idx === 0 ? 'is-active' : '' }}"
+                                            aria-label="Slide {{ $idx + 1 }}: {{ ucfirst($slide->kategori) }}"
+                                            aria-current="{{ $idx === 0 ? 'true' : 'false' }}"></button>
+                                @endforeach
+                            </div>
+                            <div class="kenji-slider-arrows">
+                                <button type="button" class="kenji-slider-btn kenji-slider-prev" aria-label="Slide sebelumnya">&#8249;</button>
+                                <button type="button" class="kenji-slider-btn kenji-slider-next" aria-label="Slide berikutnya">&#8250;</button>
+                            </div>
+                        </div>
                     </div>
                 @endif
             </div>
@@ -219,3 +342,7 @@
 </section>
 
 @endsection
+
+@push('skrip')
+<script src="{{ asset('js/home-slider.js') }}?v={{ filemtime(public_path('js/home-slider.js')) }}"></script>
+@endpush

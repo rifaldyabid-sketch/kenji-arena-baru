@@ -14,6 +14,7 @@ use App\Http\Controllers\Admin\PembayaranController;
 use App\Http\Controllers\Admin\PengaturanController;
 use App\Http\Controllers\Admin\RekapanController;
 use App\Http\Controllers\Admin\SecurityCenterController;
+use App\Http\Controllers\Admin\SliderController;
 use App\Http\Controllers\Admin\UserController;
 use App\Http\Controllers\Auth\AdminPasswordResetController;
 use App\Http\Controllers\Auth\AuthController;
@@ -38,7 +39,7 @@ Route::post('/status/bukti', [HomeController::class, 'uploadBukti'])->middleware
 Route::get('/event', [CustomerEventController::class, 'index'])->name('event.index');
 Route::get('/galeri', [HomeController::class, 'galeri'])->name('galeri.index');
 Route::get('/media/{folder}/{filename}', [HomeController::class, 'media'])
-    ->where('folder', 'lapangan|galeri|qris|background|event|events')
+    ->where('folder', 'lapangan|galeri|qris|background|event|events|slider')
     ->where('filename', '[A-Za-z0-9._-]+')
     ->name('media.show');
 
@@ -161,6 +162,8 @@ Route::prefix('admin')->name('admin.')->middleware('admin')->group(function () {
     Route::put('peraturan', [PengaturanController::class, 'updatePeraturan'])->name('peraturan.update');
 
     Route::resource('galeri', AdminGaleriController::class)->only(['index', 'store', 'update', 'destroy']);
+    Route::get('slider', [SliderController::class, 'index'])->name('slider.index');
+    Route::put('slider/{slide}', [SliderController::class, 'update'])->name('slider.update');
 
     Route::get('security', [SecurityCenterController::class, 'index'])->name('security.index');
     Route::post('security/users/{user}/toggle-status', [SecurityCenterController::class, 'toggleUserStatus'])->name('security.users.toggle');
