@@ -11,6 +11,19 @@
     <link href="{{ asset('css/kenji.css') }}?v={{ filemtime(public_path('css/kenji.css')) }}" rel="stylesheet">
 </head>
 <body>
+<div id="kenji-pt-bar" class="kenji-pt-bar" aria-hidden="true"></div>
+<div id="kenji-page-transition" class="kenji-pt" aria-hidden="true">
+    <div class="kenji-pt-layer kenji-pt-layer-dark"></div>
+    <div class="kenji-pt-layer kenji-pt-layer-blue"></div>
+    <div class="kenji-pt-layer kenji-pt-layer-gold"></div>
+    <div class="kenji-pt-brand">
+        <img src="{{ asset('img/logo.jpg') }}" alt="Logo {{ $site->get('nama_brand', 'Kenji Arena') }}" class="kenji-pt-logo">
+        <span class="kenji-pt-title">{{ strtoupper($site->get('nama_brand', 'Kenji Arena')) }}</span>
+    </div>
+</div>
+<script>
+(function(){try{if(sessionStorage.getItem('kenji_pt_active')==='1'){var o=document.getElementById('kenji-page-transition');if(o)o.classList.add('is-covering');}}catch(e){}})();
+</script>
 @yield('bg3d')
 
 <div class="promo-bar">
@@ -102,6 +115,7 @@
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/gsap.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/ScrollTrigger.min.js"></script>
+<script src="{{ asset('js/page-transition.js') }}?v={{ filemtime(public_path('js/page-transition.js')) }}"></script>
 <script src="{{ asset('js/gsap-reveal.js') }}?v={{ filemtime(public_path('js/gsap-reveal.js')) }}"></script>
 <script src="{{ asset('js/live-clock.js') }}?v={{ filemtime(public_path('js/live-clock.js')) }}"></script>
 <script src="{{ asset('js/ui-motion.js') }}?v={{ filemtime(public_path('js/ui-motion.js')) }}"></script>

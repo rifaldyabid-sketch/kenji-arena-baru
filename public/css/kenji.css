@@ -2057,3 +2057,123 @@ body.has-3d-bg .site-footer {
         height: 280px !important;
     }
 }
+
+/* ==================== MASKING TEXT ANIMATION ==================== */
+.gsap-mask-heading {
+    position: relative;
+}
+.gsap-word-mask {
+    display: inline-block;
+    overflow: hidden;
+    vertical-align: bottom;
+    padding: 0.04em 0.03em 0.1em;
+    margin: -0.04em -0.03em -0.1em;
+}
+.gsap-word {
+    display: inline-block;
+    will-change: transform, opacity, clip-path;
+    transform-origin: left bottom;
+}
+.gsap-mask-heading.is-unmasked .gsap-word {
+    will-change: auto;
+}
+
+/* ==================== CINEMATIC PAGE TRANSITION ==================== */
+.kenji-pt-bar {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 3px;
+    background: linear-gradient(90deg, #1466d6 0%, #f7e41c 55%, #ffffff 100%);
+    transform-origin: left center;
+    transform: scaleX(0);
+    opacity: 0;
+    z-index: 10002;
+    pointer-events: none;
+    box-shadow: 0 0 14px rgba(247, 228, 28, .75);
+}
+.kenji-pt {
+    position: fixed;
+    inset: 0;
+    width: 100vw;
+    height: 100vh;
+    height: 100dvh;
+    z-index: 10000;
+    pointer-events: none;
+    opacity: 0;
+    visibility: hidden;
+    overflow: hidden;
+}
+.kenji-pt.is-covering {
+    opacity: 1;
+    visibility: visible;
+    pointer-events: all;
+}
+.kenji-pt-layer {
+    position: absolute;
+    inset: 0;
+    will-change: transform;
+    transform: translateY(105%);
+}
+.kenji-pt.is-covering .kenji-pt-layer {
+    transform: translateY(0%);
+}
+.kenji-pt-layer-gold {
+    background: linear-gradient(135deg, #f7e41c 0%, #eab308 100%);
+    z-index: 1;
+}
+.kenji-pt-layer-blue {
+    background: linear-gradient(135deg, #1466d6 0%, #0a2558 100%);
+    z-index: 2;
+}
+.kenji-pt-layer-dark {
+    background: radial-gradient(circle at 50% 45%, #0c1d3d 0%, #04070f 75%);
+    z-index: 3;
+}
+.kenji-pt-brand {
+    position: absolute;
+    inset: 0;
+    z-index: 4;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: .85rem;
+    opacity: 0;
+    pointer-events: none;
+}
+.kenji-pt.is-covering .kenji-pt-brand {
+    opacity: 1;
+}
+.kenji-pt-logo {
+    width: 74px;
+    height: 74px;
+    border-radius: 50%;
+    object-fit: cover;
+    border: 2.5px solid #f7e41c;
+    box-shadow: 0 0 0 6px rgba(20, 102, 214, .35), 0 0 32px rgba(247, 228, 28, .45);
+}
+.kenji-pt-title {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 1.55rem;
+    letter-spacing: .22em;
+    color: #fff;
+    text-shadow: 0 2px 18px rgba(20, 102, 214, .6);
+}
+@media (max-width: 575.98px) {
+    .kenji-pt-logo {
+        width: 60px;
+        height: 60px;
+    }
+    .kenji-pt-title {
+        font-size: 1.25rem;
+        letter-spacing: .16em;
+    }
+}
+@media (prefers-reduced-motion: reduce) {
+    .kenji-pt,
+    .kenji-pt-bar {
+        display: none !important;
+    }
+}
