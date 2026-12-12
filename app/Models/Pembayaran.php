@@ -11,7 +11,7 @@ class Pembayaran extends Model
     protected $table = 'pembayarans';
 
     protected $fillable = [
-        'booking_id', 'metode', 'kanal', 'jenis', 'jumlah', 'bukti', 'status',
+        'booking_id', 'metode', 'kanal', 'jenis', 'jumlah', 'bukti', 'bukti_hash', 'status',
         'catatan', 'diverifikasi_oleh', 'diverifikasi_at',
     ];
 
@@ -25,6 +25,33 @@ class Pembayaran extends Model
     public function verifikator()
     {
         return $this->belongsTo(User::class, 'diverifikasi_oleh');
+    }
+
+    public function riwayatStatus()
+    {
+        return $this->hasMany(PembayaranStatusLog::class, 'pembayaran_id')->latest('id');
+    }
+
+    public function catatRiwayat(
+        ?string $statusLama,
+        string $statusBaru,
+        ?int $diubahOleh = null,
+        string $peranPengubah = 'sistem',
+        ?string $catatan = null,
+        ?string $ipAddress = null
+    ): PembayaranStatusLog {
+        return $this->riwayatStatus()->create([
+            'booking_id' => $this->booking_id,
+            'status_lama' => $statusLama,
+            'status_baru' => $statusBaru,
+            'jenis' => $this->jenis,
+            'jumlah' => $this->jumlah,
+            'diubah_oleh' => $diubahOleh,
+            'peran_pengubah' => $peranPengubah,
+            'catatan' => $catatan,
+            'ip_address' => $ipAddress,
+            'created_at' => now(),
+        ]);
     }
 
     public function buktiAda(): bool

@@ -26,7 +26,15 @@ class LapanganController extends Controller
         $data = $this->validasi($request);
         $data['foto'] = $request->hasFile('foto') ? $request->file('foto')->store('lapangan', 'public') : null;
 
-        Lapangan::create($data);
+        $lapangan = Lapangan::create($data);
+        \App\Services\SecurityAuditService::logAudit(
+            'lapangan_tambah',
+            "Menambah lapangan baru: {$lapangan->nama} (Tarif Rp".number_format($lapangan->tarif_per_jam, 0, ',', '.').'/jam)',
+            $request->user(),
+            $request,
+            'sukses',
+            true
+        );
 
         return redirect()->route('admin.lapangan.index')->with('sukses', 'Lapangan berhasil ditambahkan.');
     }
@@ -49,7 +57,19 @@ class LapanganController extends Controller
             unset($data['foto']);
         }
 
+        $tarifLama = (int) $lapangan->tarif_per_jam;
         $lapangan->update($data);
+        $infoTarif = $tarifLama !== (int) $lapangan->tarif_per_jam
+            ? ' | Perubahan harga: Rp'.number_format($tarifLama, 0, ',', '.').' -> Rp'.number_format($lapangan->tarif_per_jam, 0, ',', '.')
+            : '';
+        \App\Services\SecurityAuditService::logAudit(
+            'lapangan_ubah',
+            "Mengubah data lapangan: {$lapangan->nama}{$infoTarif}",
+            $request->user(),
+            $request,
+            'sukses',
+            $tarifLama !== (int) $lapangan->tarif_per_jam
+        );
 
         return redirect()->route('admin.lapangan.index')->with('sukses', 'Data lapangan diperbarui.');
     }
@@ -63,7 +83,16 @@ class LapanganController extends Controller
         if ($lapangan->foto) {
             Storage::disk('public')->delete($lapangan->foto);
         }
+        $namaHapus = $lapangan->nama;
         $lapangan->delete();
+        \App\Services\SecurityAuditService::logAudit(
+            'lapangan_hapus',
+            "Menghapus lapangan: {$namaHapus}",
+            request()->user(),
+            request(),
+            'sukses',
+            true
+        );
 
         return redirect()->route('admin.lapangan.index')->with('sukses', 'Lapangan dihapus.');
     }

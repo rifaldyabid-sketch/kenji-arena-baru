@@ -61,6 +61,15 @@
                             <div class="invalid-feedback">{{ $message }}</div>
                         @enderror
                     </div>
+                    <div class="mt-2" id="pw-strength-wrap">
+                        <div class="progress" style="height: 6px; background: rgba(255,255,255,.12);">
+                            <div id="pw-strength-bar" class="progress-bar bg-danger" role="progressbar" style="width: 0%;"></div>
+                        </div>
+                        <div class="d-flex justify-content-between align-items-center mt-1 small">
+                            <span id="pw-strength-label" class="text-secondary">Kekuatan password: belum diisi</span>
+                            <span class="text-secondary" style="font-size:.72rem;">Min. 8 karakter</span>
+                        </div>
+                    </div>
                 </div>
 
                 <div class="mb-3">
@@ -88,6 +97,35 @@
                     <span class="spinner-border spinner-border-sm d-none" role="status" aria-hidden="true"></span>
                     <span class="btn-label">Daftar</span>
                 </button>
+                <script>
+                document.addEventListener('DOMContentLoaded', function () {
+                    const pwInput = document.getElementById('password');
+                    const bar = document.getElementById('pw-strength-bar');
+                    const lbl = document.getElementById('pw-strength-label');
+                    if (!pwInput || !bar || !lbl) return;
+                    pwInput.addEventListener('input', function () {
+                        const v = pwInput.value || '';
+                        let score = 0;
+                        if (v.length >= 8) score++;
+                        if (v.length >= 12) score++;
+                        if (/[A-Z]/.test(v) && /[a-z]/.test(v)) score++;
+                        if (/[0-9]/.test(v)) score++;
+                        if (/[^A-Za-z0-9]/.test(v)) score++;
+                        const map = [
+                            { pct: 0, cls: 'bg-danger', text: 'belum diisi' },
+                            { pct: 25, cls: 'bg-danger', text: 'Lemah' },
+                            { pct: 50, cls: 'bg-warning', text: 'Sedang' },
+                            { pct: 75, cls: 'bg-info', text: 'Kuat' },
+                            { pct: 100, cls: 'bg-success', text: 'Sangat Kuat' },
+                        ];
+                        const idx = v.length === 0 ? 0 : Math.min(4, Math.max(1, score));
+                        const m = map[idx];
+                        bar.style.width = m.pct + '%';
+                        bar.className = 'progress-bar ' + m.cls;
+                        lbl.textContent = 'Kekuatan password: ' + m.text;
+                    });
+                });
+                </script>
             </form>
 
             <div class="text-center mt-4 small text-secondary">

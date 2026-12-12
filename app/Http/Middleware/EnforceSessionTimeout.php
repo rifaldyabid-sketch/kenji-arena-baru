@@ -2,6 +2,7 @@
 
 namespace App\Http\Middleware;
 
+use App\Services\SecurityAuditService;
 use Closure;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -19,13 +20,27 @@ class EnforceSessionTimeout
     public function handle(Request $request, Closure $next): Response
     {
         if (Auth::check()) {
+            $user = Auth::user();
+            if ($user && ! $user->isActive()) {
+                return $this->forceRelogin($request, 'Akun Anda telah dinonaktifkan oleh admin.');
+            }
+
             $now = now()->timestamp;
             $lastActivity = (int) $request->session()->get('auth_last_activity', 0);
+            $maxIdleSeconds = max(60, (int) SecurityAuditService::setting('sec_session_timeout_minutes') * 60);
 
             // Bind sesi ke sidik jari User-Agent untuk mencegah session hijacking lintas browser.
             $uaHash = self::userAgentHash($request);
             $storedUa = $request->session()->get('auth_user_agent');
             if (is_string($storedUa) && $storedUa !== '' && ! hash_equals($storedUa, $uaHash)) {
+                SecurityAuditService::logAudit(
+                    'session_hijack_blocked',
+                    'Sesi dihentikan otomatis karena perubahan User-Agent/perangkat.',
+                    $user,
+                    $request,
+                    'diblokir',
+                    true
+                );
                 Log::warning('Security: sesi ditolak karena perubahan User-Agent.', [
                     'user_id' => Auth::id(),
                     'ip' => $request->ip(),
@@ -38,7 +53,7 @@ class EnforceSessionTimeout
                 $request->session()->put('auth_user_agent', $uaHash);
             }
 
-            if ($lastActivity > 0 && ($now - $lastActivity) >= self::MAX_IDLE_SECONDS) {
+            if ($lastActivity > 0 && ($now - $lastActivity) >= $maxIdleSeconds) {
                 return $this->forceRelogin($request, 'Sesi Anda telah berakhir. Silakan login kembali.');
             }
 

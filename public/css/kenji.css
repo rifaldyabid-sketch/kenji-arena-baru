@@ -1675,3 +1675,16 @@ input[type="date"] {
         width: calc(100vw - 1.5rem);
     }
 }
+
+/* GSAP + ScrollTrigger word-by-word heading reveal */
+.gsap-word-mask {
+    display: inline-block;
+    overflow: hidden;
+    vertical-align: bottom;
+    padding-bottom: .08em;
+    margin-bottom: -.08em;
+}
+.gsap-word {
+    display: inline-block;
+    will-change: transform, opacity;
+}

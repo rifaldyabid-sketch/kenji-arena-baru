@@ -41,6 +41,7 @@
                         ['admin.galeri.index', 'Kelola galeri foto', 'Galeri'],
                         ['admin.chat.index', 'Chat pelanggan', 'Chat Pelanggan'],
                         ['admin.users.index', 'Kelola akun pengguna', 'Kelola Pengguna'],
+                        ['admin.security.index', 'Pusat keamanan & audit', 'Security Center'],
                         ['admin.pengaturan.index', 'Pengaturan website', 'Pengaturan'],
                     ];
                 @endphp

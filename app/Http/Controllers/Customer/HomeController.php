@@ -118,8 +118,15 @@ class HomeController extends Controller
         BookingService::validasiJam((int) $data['jam_mulai'], (int) $data['jam_selesai']);
 
         $booking = DB::transaction(function () use ($data) {
-            // Kunci baris lapangan supaya dua pemesan tidak bisa lolos bersamaan.
+            // Kunci baris lapangan supaya dua pemesan tidak bisa lolos bersamaan (anti double booking).
             $lapangan = Lapangan::whereKey($data['lapangan_id'])->lockForUpdate()->firstOrFail();
+
+            // Cegah manipulasi lapangan tidak aktif / segera hadir / tarif tidak valid.
+            if ($lapangan->status !== 'aktif' || $lapangan->segera_hadir || (int) $lapangan->tarif_per_jam <= 0) {
+                throw ValidationException::withMessages([
+                    'lapangan_id' => 'Lapangan yang dipilih sedang tidak tersedia untuk dipesan.',
+                ]);
+            }
 
             $tanggal = $data['tanggal'];
             $mulai = (int) $data['jam_mulai'];
@@ -131,6 +138,9 @@ class HomeController extends Controller
                 ]);
             }
 
+            // Total dihitung mutlak di server dari tarif database (anti manipulasi harga).
+            $totalServer = ($selesai - $mulai) * (int) $lapangan->tarif_per_jam;
+
             return Booking::create([
                 'kode' => BookingService::buatKode(),
                 'lapangan_id' => $lapangan->id,
@@ -139,7 +149,7 @@ class HomeController extends Controller
                 'tanggal' => $tanggal,
                 'jam_mulai' => $mulai,
                 'jam_selesai' => $selesai,
-                'total' => ($selesai - $mulai) * $lapangan->tarif_per_jam,
+                'total' => $totalServer,
                 'status' => 'menunggu',
             ]);
         });
@@ -166,7 +176,7 @@ class HomeController extends Controller
         $gagal = false;
 
         if (! empty($data['kode']) && ! empty($data['no_hp'])) {
-            $booking = Booking::with(['lapangan', 'pembayaran'])
+            $booking = Booking::with(['lapangan', 'pembayaran.riwayatStatus.pengubah'])
                 ->where('kode', strtoupper(trim($data['kode'])))
                 ->where('no_hp', trim($data['no_hp']))
                 ->first();
@@ -208,43 +218,118 @@ class HomeController extends Controller
             default => $data['kanal'] ?? null,
         };
 
-        $booking = Booking::where('kode', strtoupper(trim($data['kode'])))
-            ->where('no_hp', trim($data['no_hp']))
-            ->firstOrFail();
+        // Validasi keaslian konten file bukti transfer (magic bytes) & hitung hash SHA-256 anti duplikat.
+        $buktiHash = null;
+        $uploadedFile = $request->file('bukti');
+        if ($uploadedFile !== null) {
+            $realPath = $uploadedFile->getRealPath();
+            if (! $realPath || ! is_file($realPath) || filesize($realPath) === 0) {
+                return back()->withErrors(['bukti' => 'File bukti transfer kosong atau tidak valid.'])->withInput();
+            }
 
-        if (! PaymentConfig::isChannelAvailable($data['metode'], $kanal, $booking->lapangan_id)) {
-            return back()
-                ->withErrors(['metode' => 'Metode atau kanal pembayaran yang dipilih belum tersedia untuk lapangan ini. Silakan pilih metode lain yang sudah aktif.'])
-                ->withInput();
+            $ext = strtolower($uploadedFile->getClientOriginalExtension());
+            if ($ext === 'pdf') {
+                $header = file_get_contents($realPath, false, null, 0, 5);
+                if ($header !== '%PDF-') {
+                    return back()->withErrors(['bukti' => 'File PDF bukti transfer tidak valid atau rusak.'])->withInput();
+                }
+            } else {
+                $imgInfo = @getimagesize($realPath);
+                if ($imgInfo === false || ! in_array($imgInfo[2] ?? 0, [IMAGETYPE_JPEG, IMAGETYPE_PNG], true)) {
+                    return back()->withErrors(['bukti' => 'File gambar bukti transfer harus berupa JPG atau PNG yang valid.'])->withInput();
+                }
+            }
+
+            $buktiHash = hash_file('sha256', $realPath) ?: null;
         }
 
-        if (in_array($booking->status, ['ditolak', 'selesai'], true)) {
-            return back()->withErrors(['bukti' => 'Booking ini sudah tidak aktif.'])->withInput();
-        }
+        $booking = DB::transaction(function () use ($request, $data, $kanal, $uploadedFile, $buktiHash) {
+            // Kunci baris booking selama transaksi agar tidak terjadi pembayaran ganda secara bersamaan.
+            $booking = Booking::where('kode', strtoupper(trim($data['kode'])))
+                ->where('no_hp', trim($data['no_hp']))
+                ->lockForUpdate()
+                ->firstOrFail();
 
-        $sisaBayar = max(0, $booking->total - $booking->totalTerverifikasi());
-        $nominalLunas = $sisaBayar > 0 ? $sisaBayar : $booking->total;
-        $jumlah = $data['jenis'] === 'dp'
-            ? max(1000, (int) round($nominalLunas * 0.5))
-            : $nominalLunas;
+            if (! PaymentConfig::isChannelAvailable($data['metode'], $kanal, $booking->lapangan_id)) {
+                throw ValidationException::withMessages([
+                    'metode' => 'Metode atau kanal pembayaran yang dipilih belum tersedia untuk lapangan ini. Silakan pilih metode lain yang sudah aktif.',
+                ]);
+            }
 
-        $buktiPath = $request->hasFile('bukti')
-            ? $request->file('bukti')->store('bukti', 'public')
-            : null;
+            if (in_array($booking->status, ['ditolak', 'selesai'], true)) {
+                throw ValidationException::withMessages([
+                    'bukti' => 'Booking ini sudah tidak aktif.',
+                ]);
+            }
 
-        $booking->pembayaran()->create([
-            'metode' => $data['metode'],
-            'kanal' => $kanal,
-            'jenis' => $data['jenis'],
-            'jumlah' => $jumlah,
-            'bukti' => $buktiPath,
-            'status' => 'diverifikasi',
-            'diverifikasi_at' => now(),
-        ]);
+            // Cegah pembayaran ganda: tolak jika sudah lunas atau masih ada pembayaran menunggu.
+            $terverifikasi = $booking->totalTerverifikasi();
+            $sisaBayar = max(0, (int) $booking->total - $terverifikasi);
 
-        if ($booking->status === 'menunggu') {
-            $booking->update(['status' => 'dikonfirmasi']);
-        }
+            if ($sisaBayar <= 0) {
+                throw ValidationException::withMessages([
+                    'bukti' => 'Pembayaran untuk booking ini sudah LUNAS. Pembayaran ganda tidak diperbolehkan.',
+                ]);
+            }
+
+            if ($booking->pembayaran()->where('status', 'menunggu')->exists()) {
+                throw ValidationException::withMessages([
+                    'bukti' => 'Masih ada pembayaran yang sedang menunggu verifikasi untuk booking ini.',
+                ]);
+            }
+
+            // Cegah pemakaian ulang file bukti transfer yang identik pada transaksi aktif lain.
+            if ($buktiHash !== null && \App\Models\Pembayaran::where('bukti_hash', $buktiHash)
+                ->whereIn('status', ['menunggu', 'diverifikasi'])
+                ->exists()) {
+                throw ValidationException::withMessages([
+                    'bukti' => 'Bukti transfer yang sama sudah pernah digunakan. Unggah bukti pembayaran yang berbeda.',
+                ]);
+            }
+
+            // Validasi & hitung nominal mutlak di server + sinkronisasi status DP / Lunas.
+            $jumlah = $data['jenis'] === 'dp'
+                ? max(1000, (int) round($sisaBayar * 0.5))
+                : $sisaBayar;
+
+            if ($jumlah <= 0 || $jumlah > $sisaBayar) {
+                throw ValidationException::withMessages([
+                    'jumlah' => 'Nominal pembayaran tidak valid terhadap sisa tagihan booking.',
+                ]);
+            }
+
+            $jenisTervalidasi = ($terverifikasi + $jumlah) >= (int) $booking->total ? 'lunas' : 'dp';
+
+            $buktiPath = $uploadedFile !== null
+                ? $uploadedFile->store('bukti', 'public')
+                : null;
+
+            $pembayaran = $booking->pembayaran()->create([
+                'metode' => $data['metode'],
+                'kanal' => $kanal,
+                'jenis' => $jenisTervalidasi,
+                'jumlah' => $jumlah,
+                'bukti' => $buktiPath,
+                'bukti_hash' => $buktiHash,
+                'status' => 'diverifikasi',
+                'diverifikasi_at' => now(),
+            ]);
+
+            $pembayaran->catatRiwayat(
+                null,
+                'diverifikasi',
+                $request->user()?->id,
+                $request->user() ? 'pelanggan' : 'tamu',
+                'Pembayaran '.strtoupper($jenisTervalidasi).' ('.Fmt::rupiah($jumlah).') via '.PaymentConfig::formatLabel($data['metode'], $kanal),
+                $request->ip()
+            );
+
+            if ($booking->status === 'menunggu') {
+                $booking->update(['status' => 'dikonfirmasi']);
+            }
+
+            return $booking;
+        });
 
         $labelJenis = $data['jenis'] === 'dp' ? 'DP' : 'Lunas';
         $pesan = $data['metode'] === 'tunai'

@@ -10,3 +10,6 @@ Artisan::command('inspire', function () {
 
 // Pengecekan otomatis masa aktif member (1 bulan) setiap jam agar jadwal yang berakhir langsung kembali tersedia.
 Schedule::command('member:sync-expiry')->hourly()->withoutOverlapping();
+
+// Backup database terenkripsi otomatis terjadwal setiap hari pukul 02:00 (mengikuti pengaturan Security Center).
+Schedule::command('security:backup-database')->dailyAt('02:00')->withoutOverlapping();

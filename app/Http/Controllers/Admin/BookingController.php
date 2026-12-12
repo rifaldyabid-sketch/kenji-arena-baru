@@ -46,7 +46,7 @@ class BookingController extends Controller
 
         // Query terpadu berbasis Booking reguler khusus untuk lapangan yang dipilih
         $statusFilter = $request->query('status_bayar') ?: $request->query('status');
-        $bookingQuery = Booking::with(['lapangan', 'pembayaran.verifikator'])
+        $bookingQuery = Booking::with(['lapangan', 'pembayaran.verifikator', 'pembayaran.riwayatStatus.pengubah'])
             ->whereNull('langganan_id')
             ->when($lapanganAktifId !== null, fn ($q) => $q->where('lapangan_id', $lapanganAktifId))
             ->latest();
@@ -115,6 +115,12 @@ class BookingController extends Controller
         }
 
         $booking->update(['status' => 'dikonfirmasi']);
+        \App\Services\SecurityAuditService::logAudit(
+            'transaksi_konfirmasi',
+            "Admin mengonfirmasi booking {$booking->kode} ({$booking->nama_pelanggan})",
+            request()->user(),
+            request()
+        );
 
         return back()->with('sukses', "Booking {$booking->kode} dikonfirmasi.");
     }
@@ -146,12 +152,33 @@ class BookingController extends Controller
             'catatan_admin' => $catatan,
         ]);
 
-        $booking->pembayaran()->whereIn('status', ['menunggu', 'diverifikasi'])->update([
-            'status' => 'ditolak',
-            'catatan' => $catatan,
-            'diverifikasi_oleh' => $request->user()->id,
-            'diverifikasi_at' => now(),
-        ]);
+        $pembayaranAktif = $booking->pembayaran()->whereIn('status', ['menunggu', 'diverifikasi'])->get();
+        foreach ($pembayaranAktif as $p) {
+            $statusLama = $p->status;
+            $p->update([
+                'status' => 'ditolak',
+                'catatan' => $catatan,
+                'diverifikasi_oleh' => $request->user()->id,
+                'diverifikasi_at' => now(),
+            ]);
+            $p->catatRiwayat(
+                $statusLama,
+                'ditolak',
+                $request->user()->id,
+                'admin',
+                $catatan,
+                $request->ip()
+            );
+        }
+
+        \App\Services\SecurityAuditService::logAudit(
+            'transaksi_batalkan',
+            "Admin membatalkan booking {$booking->kode} ({$booking->nama_pelanggan}): {$catatan}",
+            $request->user(),
+            $request,
+            'sukses',
+            true
+        );
 
         return back()->with('sukses', "Booking {$booking->kode} dibatalkan dan jadwal kembali tersedia.");
     }

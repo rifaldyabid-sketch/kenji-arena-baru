@@ -49,6 +49,20 @@ class PembayaranController extends Controller
             default => null,
         };
 
+        $booking = $pembayaran->booking;
+        if ($booking) {
+            $terverifikasiLain = (int) $booking->pembayaran()
+                ->where('status', 'diverifikasi')
+                ->whereKeyNot($pembayaran->id)
+                ->sum('jumlah');
+            $maksNominal = max(0, (int) $booking->total - $terverifikasiLain);
+            if ((int) $data['jumlah'] > $maksNominal) {
+                return back()->with('error', 'Nominal pembayaran melebihi sisa tagihan booking (maksimal '.\App\Support\Fmt::rupiah($maksNominal).').');
+            }
+            $data['jenis'] = ($terverifikasiLain + (int) $data['jumlah']) >= (int) $booking->total ? 'lunas' : 'dp';
+        }
+
+        $statusLama = $pembayaran->status;
         $pembayaran->update([
             'metode' => $data['metode'],
             'kanal' => $kanal,
@@ -56,6 +70,15 @@ class PembayaranController extends Controller
             'jumlah' => $data['jumlah'],
             'catatan' => $data['catatan'],
         ]);
+
+        $pembayaran->catatRiwayat(
+            $statusLama,
+            $pembayaran->status,
+            $request->user()->id,
+            'admin',
+            'Data pembayaran diperbarui admin ('.strtoupper($data['jenis']).', '.\App\Support\Fmt::rupiah((int) $data['jumlah']).')'.($data['catatan'] ? ': '.$data['catatan'] : ''),
+            $request->ip()
+        );
 
         return back()->with('sukses', 'Data pembayaran berhasil diperbarui.');
     }
@@ -78,6 +101,15 @@ class PembayaranController extends Controller
             ? "Pengaturan bank & metode pembayaran untuk {$namaLapangan} berhasil disimpan."
             : 'Pengaturan bank & metode pembayaran disimpan.';
 
+        \App\Services\SecurityAuditService::logAudit(
+            'pengaturan_pembayaran',
+            'Admin memperbarui pengaturan rekening/metode pembayaran'.($namaLapangan ? " ({$namaLapangan})" : ''),
+            $request->user(),
+            $request,
+            'sukses',
+            true
+        );
+
         return back()->with('sukses', $pesan);
     }
 
@@ -96,14 +128,40 @@ class PembayaranController extends Controller
         $isMemberPayment = false;
 
         DB::transaction(function () use ($request, $pembayaran, $data, &$isMemberPayment) {
+            $statusLama = $pembayaran->status;
+            $jenisFinal = $data['jenis'];
+
+            if ($pembayaran->booking) {
+                $terverifikasiLain = (int) $pembayaran->booking->pembayaran()
+                    ->where('status', 'diverifikasi')
+                    ->whereKeyNot($pembayaran->id)
+                    ->sum('jumlah');
+                $maksNominal = max(0, (int) $pembayaran->booking->total - $terverifikasiLain);
+                if ((int) $data['jumlah'] > $maksNominal) {
+                    throw \Illuminate\Validation\ValidationException::withMessages([
+                        'jumlah' => 'Nominal verifikasi melebihi sisa tagihan booking (maksimal '.\App\Support\Fmt::rupiah($maksNominal).').',
+                    ]);
+                }
+                $jenisFinal = ($terverifikasiLain + (int) $data['jumlah']) >= (int) $pembayaran->booking->total ? 'lunas' : 'dp';
+            }
+
             $pembayaran->update([
-                'jenis' => $data['jenis'],
+                'jenis' => $jenisFinal,
                 'jumlah' => $data['jumlah'],
                 'catatan' => $data['catatan'] ?? $pembayaran->catatan,
                 'status' => 'diverifikasi',
                 'diverifikasi_oleh' => $request->user()->id,
                 'diverifikasi_at' => now(),
             ]);
+
+            $pembayaran->catatRiwayat(
+                $statusLama,
+                'diverifikasi',
+                $request->user()->id,
+                'admin',
+                $data['catatan'] ?? 'Pembayaran diverifikasi admin ('.strtoupper($jenisFinal).')',
+                $request->ip()
+            );
 
             if ($pembayaran->booking) {
                 if ($pembayaran->booking->langganan_id) {
@@ -131,6 +189,13 @@ class PembayaranController extends Controller
             ? 'Pembayaran member dikonfirmasi. Seluruh jadwal member selama 1 bulan otomatis terkunci (Tidak Tersedia untuk pengguna lain).'
             : 'Pembayaran dikonfirmasi. Status booking ikut diperbarui.';
 
+        \App\Services\SecurityAuditService::logAudit(
+            'pembayaran_verifikasi',
+            "Admin memverifikasi pembayaran #{$pembayaran->id} (Booking ".($pembayaran->booking?->kode ?? '-').')',
+            $request->user(),
+            $request
+        );
+
         return back()->with('sukses', $pesan);
     }
 
@@ -139,12 +204,22 @@ class PembayaranController extends Controller
         $data = $request->validate(['catatan' => 'required|string|max:500']);
 
         DB::transaction(function () use ($request, $pembayaran, $data) {
+            $statusLama = $pembayaran->status;
             $pembayaran->update([
                 'status' => 'ditolak',
                 'catatan' => $data['catatan'],
                 'diverifikasi_oleh' => $request->user()->id,
                 'diverifikasi_at' => now(),
             ]);
+
+            $pembayaran->catatRiwayat(
+                $statusLama,
+                'ditolak',
+                $request->user()->id,
+                'admin',
+                $data['catatan'],
+                $request->ip()
+            );
 
             if ($pembayaran->booking?->langganan_id) {
                 $langganan = Langganan::find($pembayaran->booking->langganan_id);
@@ -153,6 +228,15 @@ class PembayaranController extends Controller
                 }
             }
         });
+
+        \App\Services\SecurityAuditService::logAudit(
+            'pembayaran_tolak',
+            "Admin menolak pembayaran #{$pembayaran->id} (Booking ".($pembayaran->booking?->kode ?? '-')."): {$data['catatan']}",
+            $request->user(),
+            $request,
+            'sukses',
+            true
+        );
 
         return back()->with('sukses', 'Bukti pembayaran ditolak.');
     }

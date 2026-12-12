@@ -5,6 +5,8 @@ namespace App\Http\Controllers\Auth;
 use App\Http\Controllers\Controller;
 use App\Http\Middleware\EnforceSessionTimeout;
 use App\Models\User;
+use App\Services\OtpService;
+use App\Services\SecurityAuditService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
@@ -49,10 +51,13 @@ class AuthController extends Controller
 
         $identitas = trim($data['identitas']);
         $key = 'login:'.sha1(strtolower($identitas).'|'.$request->ip());
+        $maxAttempts = max(3, (int) SecurityAuditService::setting('sec_max_login_attempts'));
+        $lockoutMinutes = max(1, (int) SecurityAuditService::setting('sec_lockout_minutes'));
 
-        if (RateLimiter::tooManyAttempts($key, 5)) {
+        if (RateLimiter::tooManyAttempts($key, $maxAttempts)) {
             $seconds = RateLimiter::availableIn($key);
             $menit = (int) ceil($seconds / 60);
+            SecurityAuditService::logLogin($identitas, 'gagal', null, $request, 'Melebihi batas percobaan login (rate limited)');
 
             return back()
                 ->withErrors(['identitas' => "Terlalu banyak percobaan login gagal. Silakan coba lagi dalam {$menit} menit ({$seconds} detik)."])
@@ -62,7 +67,8 @@ class AuthController extends Controller
         $user = $this->findUserByIdentity($identitas);
 
         if (! $user || ! Hash::check($data['password'], $user->password)) {
-            RateLimiter::hit($key, 15 * 60);
+            RateLimiter::hit($key, $lockoutMinutes * 60);
+            SecurityAuditService::logLogin($identitas, 'gagal', $user, $request);
             Log::warning('Security: percobaan login gagal.', [
                 'ip' => $request->ip(),
                 'identitas_hash' => sha1(strtolower($identitas)),
@@ -73,13 +79,112 @@ class AuthController extends Controller
                 ->onlyInput('identitas');
         }
 
+        if (! $user->isActive()) {
+            SecurityAuditService::logLogin($identitas, 'diblokir', $user, $request);
+
+            return back()
+                ->withErrors(['identitas' => 'Akun Anda sedang dinonaktifkan oleh admin. Hubungi pengelola Kenji Arena.'])
+                ->onlyInput('identitas');
+        }
+
         RateLimiter::clear($key);
-        $user->forceFill(['remember_token' => null])->save();
+
+        if (SecurityAuditService::requiresTwoFactor($user)) {
+            OtpService::issue($user, $request, 'login_2fa');
+            SecurityAuditService::logLogin($identitas, 'otp_pending', $user, $request);
+            $request->session()->put('pending_2fa_user_id', $user->id);
+            $request->session()->put('pending_2fa_identitas', $identitas);
+
+            return redirect()->route('otp.form')
+                ->with('sukses', 'Kode verifikasi OTP 6 digit telah dikirim ke email Anda.');
+        }
+
+        return $this->completeLogin($request, $user, $identitas);
+    }
+
+    public function showOtpForm(Request $request)
+    {
+        $userId = $request->session()->get('pending_2fa_user_id');
+        $user = $userId ? User::find($userId) : null;
+
+        if (! $user) {
+            return redirect()->route('login')->with('error', 'Sesi verifikasi OTP tidak ditemukan. Silakan login kembali.');
+        }
+
+        $parts = explode('@', (string) $user->email);
+        $local = $parts[0] ?? '';
+        $domain = $parts[1] ?? '';
+        $masked = substr($local, 0, 2).str_repeat('*', max(2, strlen($local) - 2)).($domain ? '@'.$domain : '');
+
+        return view('auth.otp-verify', ['maskedEmail' => $masked]);
+    }
+
+    public function verifyOtp(Request $request)
+    {
+        $request->validate([
+            'code' => 'required|string|max:10',
+        ], [
+            'code.required' => 'Kode OTP wajib diisi.',
+        ]);
+
+        $userId = $request->session()->get('pending_2fa_user_id');
+        $identitas = (string) $request->session()->get('pending_2fa_identitas', '');
+        $user = $userId ? User::find($userId) : null;
+
+        if (! $user || ! $user->isActive()) {
+            $request->session()->forget(['pending_2fa_user_id', 'pending_2fa_identitas']);
+
+            return redirect()->route('login')->with('error', 'Sesi verifikasi OTP berakhir. Silakan login kembali.');
+        }
+
+        $result = OtpService::verify($user, (string) $request->input('code'), 'login_2fa');
+        if (! $result['ok']) {
+            SecurityAuditService::logLogin($identitas ?: $user->email, 'otp_gagal', $user, $request, $result['message']);
+
+            return back()->withErrors(['code' => $result['message']]);
+        }
+
+        $request->session()->forget(['pending_2fa_user_id', 'pending_2fa_identitas']);
+
+        return $this->completeLogin($request, $user, $identitas ?: $user->email);
+    }
+
+    public function resendOtp(Request $request)
+    {
+        $userId = $request->session()->get('pending_2fa_user_id');
+        $user = $userId ? User::find($userId) : null;
+
+        if (! $user) {
+            return redirect()->route('login')->with('error', 'Sesi verifikasi OTP berakhir. Silakan login kembali.');
+        }
+
+        OtpService::issue($user, $request, 'login_2fa');
+
+        return back()->with('sukses', 'Kode OTP baru telah dikirim ke email Anda.');
+    }
+
+    private function completeLogin(Request $request, User $user, string $identitas)
+    {
+        SecurityAuditService::logLogin($identitas, 'berhasil', $user, $request);
+        $user->forceFill([
+            'remember_token' => null,
+            'last_login_at' => now(),
+            'last_login_ip' => $request->ip(),
+        ])->save();
+
         Auth::login($user, false);
         $request->session()->regenerate();
         $request->session()->put('auth_last_activity', now()->timestamp);
         $request->session()->put('auth_user_agent', EnforceSessionTimeout::userAgentHash($request));
         EnforceSessionTimeout::revokeUserSessions($user->id, $request->session()->getId());
+
+        SecurityAuditService::logAudit(
+            'login',
+            'Login berhasil sebagai '.strtoupper($user->role),
+            $user,
+            $request,
+            'sukses'
+        );
 
         $tujuan = $user->isAdmin() ? route('admin.dashboard') : route('user.dashboard');
         $intended = (string) $request->session()->get('url.intended', '');
@@ -111,6 +216,12 @@ class AuthController extends Controller
 
     public function register(Request $request)
     {
+        $minLen = max(8, (int) SecurityAuditService::setting('sec_password_min_length'));
+        $passwordRule = Password::min($minLen);
+        if (SecurityAuditService::setting('sec_password_require_mixed') === '1') {
+            $passwordRule = $passwordRule->mixedCase()->numbers();
+        }
+
         $data = $request->validate([
             'name' => 'required|string|max:100',
             'email' => 'required|email|max:255|unique:users,email',
@@ -135,7 +246,7 @@ class AuthController extends Controller
                     }
                 },
             ],
-            'password' => ['required', 'confirmed', Password::min(8)],
+            'password' => ['required', 'confirmed', $passwordRule],
             'syarat' => 'accepted',
         ], [
             'name.required' => 'Nama lengkap wajib diisi.',
@@ -155,7 +266,12 @@ class AuthController extends Controller
             'phone' => trim($data['phone']),
             'password' => $data['password'],
             'role' => 'pelanggan',
+            'is_active' => true,
+            'last_login_at' => now(),
+            'last_login_ip' => $request->ip(),
         ]);
+
+        SecurityAuditService::logAudit('register', 'Registrasi akun pelanggan baru', $user, $request);
 
         Auth::login($user, false);
         $request->session()->regenerate();
@@ -173,6 +289,10 @@ class AuthController extends Controller
 
     public function logout(Request $request)
     {
+        if ($request->user()) {
+            SecurityAuditService::logAudit('logout', 'Pengguna keluar dari sesi', $request->user(), $request);
+        }
+
         $recallerCookie = EnforceSessionTimeout::clearSession($request);
 
         return redirect()

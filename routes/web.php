@@ -13,6 +13,7 @@ use App\Http\Controllers\Admin\PelangganController;
 use App\Http\Controllers\Admin\PembayaranController;
 use App\Http\Controllers\Admin\PengaturanController;
 use App\Http\Controllers\Admin\RekapanController;
+use App\Http\Controllers\Admin\SecurityCenterController;
 use App\Http\Controllers\Admin\UserController;
 use App\Http\Controllers\Auth\AdminPasswordResetController;
 use App\Http\Controllers\Auth\AuthController;
@@ -73,6 +74,9 @@ Route::middleware('pelanggan')->group(function () {
 /* ---------- Autentikasi umum (pelanggan & admin) ---------- */
 Route::get('/login', [AuthController::class, 'showLogin'])->name('login');
 Route::post('/login', [AuthController::class, 'login'])->middleware('throttle:20,1')->name('login.proses');
+Route::get('/verifikasi-otp', [AuthController::class, 'showOtpForm'])->name('otp.form');
+Route::post('/verifikasi-otp', [AuthController::class, 'verifyOtp'])->middleware('throttle:10,1')->name('otp.verify');
+Route::post('/verifikasi-otp/kirim-ulang', [AuthController::class, 'resendOtp'])->middleware('throttle:3,1')->name('otp.resend');
 Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
 
 Route::get('/daftar', [AuthController::class, 'showRegister'])->name('daftar');
@@ -157,6 +161,17 @@ Route::prefix('admin')->name('admin.')->middleware('admin')->group(function () {
     Route::put('peraturan', [PengaturanController::class, 'updatePeraturan'])->name('peraturan.update');
 
     Route::resource('galeri', AdminGaleriController::class)->only(['index', 'store', 'update', 'destroy']);
+
+    Route::get('security', [SecurityCenterController::class, 'index'])->name('security.index');
+    Route::post('security/users/{user}/toggle-status', [SecurityCenterController::class, 'toggleUserStatus'])->name('security.users.toggle');
+    Route::put('security/users/{user}/access', [SecurityCenterController::class, 'updateUserAccess'])->name('security.users.access');
+    Route::delete('security/sessions/{sessionId}', [SecurityCenterController::class, 'terminateSession'])->name('security.sessions.destroy');
+    Route::post('security/sessions/logout-all', [SecurityCenterController::class, 'terminateAllSessions'])->name('security.sessions.logout-all');
+    Route::put('security/settings', [SecurityCenterController::class, 'updateSettings'])->name('security.settings.update');
+    Route::post('security/backups', [SecurityCenterController::class, 'createBackup'])->name('security.backups.store');
+    Route::post('security/backups/{backup}/verify', [SecurityCenterController::class, 'verifyBackup'])->name('security.backups.verify');
+    Route::post('security/backups/{backup}/restore', [SecurityCenterController::class, 'restoreBackup'])->name('security.backups.restore');
+    Route::delete('security/backups/{backup}', [SecurityCenterController::class, 'deleteBackup'])->name('security.backups.destroy');
 
     Route::get('pengaturan', [PengaturanController::class, 'index'])->name('pengaturan.index');
     Route::put('pengaturan', [PengaturanController::class, 'update'])->name('pengaturan.update');

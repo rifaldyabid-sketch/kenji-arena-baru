@@ -196,6 +196,29 @@
                             @elseif ($booking->catatan_admin)
                                 <div class="small text-secondary">{{ $booking->catatan_admin }}</div>
                             @endif
+                            @if ($p && $p->riwayatStatus->isNotEmpty())
+                                <details class="mt-2 small">
+                                    <summary class="text-primary fw-semibold" style="cursor:pointer;">
+                                        Riwayat status ({{ $p->riwayatStatus->count() }})
+                                    </summary>
+                                    <ul class="list-unstyled mt-1 mb-0 ps-2 border-start">
+                                        @foreach ($p->riwayatStatus as $log)
+                                            <li class="mb-1 text-secondary" style="font-size:.75rem;">
+                                                <div class="fw-semibold text-dark">
+                                                    {{ \App\Models\PembayaranStatusLog::labelStatus($log->status_lama) }} &rarr; {{ \App\Models\PembayaranStatusLog::labelStatus($log->status_baru) }}
+                                                </div>
+                                                <div>
+                                                    {{ $log->created_at?->timezone('Asia/Jakarta')->format('d M Y H:i') }} WIB
+                                                    &bull; {{ $log->pengubah?->name ?? ucfirst($log->peran_pengubah) }}
+                                                </div>
+                                                @if ($log->catatan)
+                                                    <div class="fst-italic">{{ $log->catatan }}</div>
+                                                @endif
+                                            </li>
+                                        @endforeach
+                                    </ul>
+                                </details>
+                            @endif
                         </td>
                         <td style="min-width: 310px">
                             {{-- 3 Tahap Status Aksi: Menunggu | Konfirmasi | Sukses --}}

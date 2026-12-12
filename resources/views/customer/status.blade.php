@@ -95,6 +95,30 @@
                         </tbody>
                     </table>
                 </div>
+
+                @php
+                    $semuaLog = $booking->pembayaran
+                        ->flatMap(fn ($bayar) => $bayar->riwayatStatus)
+                        ->sortByDesc('id');
+                @endphp
+                @if ($semuaLog->isNotEmpty())
+                    <div class="mt-3 pt-3 border-top">
+                        <div class="small fw-bold mb-2">Riwayat Perubahan Status Pembayaran</div>
+                        <ul class="list-unstyled mb-0 ps-2 border-start">
+                            @foreach ($semuaLog as $log)
+                                <li class="small text-secondary mb-2">
+                                    <span class="fw-semibold text-dark">
+                                        {{ \App\Models\PembayaranStatusLog::labelStatus($log->status_lama) }} &rarr; {{ \App\Models\PembayaranStatusLog::labelStatus($log->status_baru) }}
+                                    </span>
+                                    <span class="ms-1">({{ $log->created_at?->timezone('Asia/Jakarta')->format('d M Y, H:i') }} WIB)</span>
+                                    @if ($log->catatan)
+                                        <div class="small">{{ $log->catatan }}</div>
+                                    @endif
+                                </li>
+                            @endforeach
+                        </ul>
+                    </div>
+                @endif
             </div>
         @endif
 

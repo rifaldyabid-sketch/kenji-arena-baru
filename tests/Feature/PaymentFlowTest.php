@@ -89,7 +89,7 @@ class PaymentFlowTest extends TestCase
             'kanal' => 'bca',
             'jenis' => 'dp',
             'jumlah' => 1000,
-            'bukti' => UploadedFile::fake()->image('bca.jpg'),
+            'bukti' => UploadedFile::fake()->image('bca.jpg', 100, 100),
         ])->assertRedirect();
 
         $this->assertSame('dikonfirmasi', $booking->fresh()->status);
@@ -101,7 +101,7 @@ class PaymentFlowTest extends TestCase
             'metode' => 'ewallet',
             'kanal' => 'dana',
             'jenis' => 'dp',
-            'bukti' => UploadedFile::fake()->image('dana.jpg'),
+            'bukti' => UploadedFile::fake()->image('dana.jpg', 120, 120),
         ])->assertRedirect();
 
         // 3. QRIS (Pelunasan dari sisa 50.000 = 50.000)
@@ -110,7 +110,7 @@ class PaymentFlowTest extends TestCase
             'no_hp' => $booking->no_hp,
             'metode' => 'qris',
             'jenis' => 'lunas',
-            'bukti' => UploadedFile::fake()->image('qris-bukti.jpg'),
+            'bukti' => UploadedFile::fake()->image('qris-bukti.jpg', 140, 140),
         ])->assertRedirect();
 
         $this->assertDatabaseHas('pembayarans', [
