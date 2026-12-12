@@ -144,11 +144,11 @@
                 </div>
                 <div class="col-md-6">
                     <label class="form-label" for="adm_username">Username</label>
-                    <input type="text" id="adm_username" name="username" class="form-control" required minlength="3" maxlength="60" placeholder="Contoh: admin_lap1">
+                    <input type="text" id="adm_username" name="username" class="form-control" required minlength="3" maxlength="60" autocomplete="off" placeholder="Contoh: admin_lap1">
                 </div>
                 <div class="col-md-6">
                     <label class="form-label" for="adm_email">Email</label>
-                    <input type="email" id="adm_email" name="email" class="form-control" required maxlength="255" placeholder="admin1@kenjiarena.id">
+                    <input type="email" id="adm_email" name="email" class="form-control" required maxlength="255" autocomplete="off" placeholder="admin1@kenjiarena.id">
                 </div>
                 <div class="col-md-6">
                     <label class="form-label" for="adm_phone">Nomor WhatsApp</label>
@@ -156,11 +156,21 @@
                 </div>
                 <div class="col-md-6">
                     <label class="form-label" for="adm_password">Password</label>
-                    <input type="password" id="adm_password" name="password" class="form-control" minlength="8" required>
+                    <div class="input-group">
+                        <input type="password" id="adm_password" name="password" class="form-control" minlength="8" autocomplete="new-password" required>
+                        <button type="button" class="btn btn-outline-secondary btn-toggle-pw" data-target="adm_password" aria-label="Tampilkan password" title="Tampilkan / sembunyikan password">
+                            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+                        </button>
+                    </div>
                 </div>
                 <div class="col-md-6">
                     <label class="form-label" for="adm_password_confirmation">Konfirmasi password</label>
-                    <input type="password" id="adm_password_confirmation" name="password_confirmation" class="form-control" minlength="8" required>
+                    <div class="input-group">
+                        <input type="password" id="adm_password_confirmation" name="password_confirmation" class="form-control" minlength="8" autocomplete="new-password" required>
+                        <button type="button" class="btn btn-outline-secondary btn-toggle-pw" data-target="adm_password_confirmation" aria-label="Tampilkan konfirmasi password" title="Tampilkan / sembunyikan password">
+                            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+                        </button>
+                    </div>
                 </div>
                 <div class="col-md-4">
                     <label class="form-label" for="adm_role">Role Admin</label>
@@ -227,7 +237,12 @@
                 </div>
                 <div class="col-md-6">
                     <label class="form-label" for="add_password">Password</label>
-                    <input type="password" id="add_password" name="password" class="form-control" minlength="8" required>
+                    <div class="input-group">
+                        <input type="password" id="add_password" name="password" class="form-control" minlength="8" autocomplete="new-password" required>
+                        <button type="button" class="btn btn-outline-secondary btn-toggle-pw" data-target="add_password" aria-label="Tampilkan password" title="Tampilkan / sembunyikan password">
+                            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+                        </button>
+                    </div>
                 </div>
                 <div class="col-12 d-none" id="add_lapangan_wrap">
                     <label class="form-label" for="add_lapangan_id">Lapangan yang dikelola</label>
@@ -312,7 +327,12 @@
                     </div>
                     <div class="col-12">
                         <label class="form-label" for="edit_password_{{ $u->id }}">Password baru (kosongkan jika tidak ingin mereset)</label>
-                        <input type="password" id="edit_password_{{ $u->id }}" name="password" class="form-control" minlength="8" placeholder="Minimal 8 karakter">
+                        <div class="input-group">
+                            <input type="password" id="edit_password_{{ $u->id }}" name="password" class="form-control" minlength="8" autocomplete="new-password" placeholder="Minimal 8 karakter">
+                            <button type="button" class="btn btn-outline-secondary btn-toggle-pw" data-target="edit_password_{{ $u->id }}" aria-label="Tampilkan password" title="Tampilkan / sembunyikan password">
+                                <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+                            </button>
+                        </div>
                     </div>
                 </div>
                 <div class="modal-footer">
@@ -341,6 +361,17 @@ document.addEventListener('DOMContentLoaded', function () {
 
         selectEl.addEventListener('change', syncLapanganVisibility);
         syncLapanganVisibility();
+    });
+
+    document.querySelectorAll('.btn-toggle-pw').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+            const input = document.getElementById(btn.dataset.target);
+            if (!input) return;
+            const isHidden = input.type === 'password';
+            input.type = isHidden ? 'text' : 'password';
+            btn.classList.toggle('btn-outline-secondary', !isHidden);
+            btn.classList.toggle('btn-primary', isHidden);
+        });
     });
 });
 </script>
