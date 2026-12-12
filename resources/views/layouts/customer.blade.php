@@ -21,7 +21,6 @@
             );
         @endphp
         <span class="d-flex flex-wrap gap-3 align-items-center">
-            <span class="fw-semibold" data-live-clock="full">{{ now()->translatedFormat('l, d F Y') }} • {{ now()->format('H:i:s') }} WIB</span>
             <span>Buka Setiap Hari: {{ sprintf('%02d:00', $site->get('jam_buka', 8)) }} - {{ sprintf('%02d:00', $site->get('jam_tutup', 24)) }}</span>
             @if ($waTopUrl)
                 <a href="{{ $waTopUrl }}" target="_blank" rel="noopener noreferrer" class="text-reset text-decoration-none fw-semibold">
