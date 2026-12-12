@@ -19,11 +19,7 @@
                     WUJUDKAN AKSI TERBAIKMU DI<br>
                     <span class="gradasi">KENJI ARENA SPORT</span>
                 </h1>
-                <p class="lead mb-3">{{ $site->get('deskripsi_hero') }}</p>
-                <div class="d-flex flex-wrap gap-3">
-                    <a href="{{ auth()->check() ? route('jadwal') : route('daftar') }}" class="btn btn-kenji">Pesan Lapangan</a>
-                    <a href="{{ route('jadwal.publik') }}" class="btn btn-outline-light px-4 py-2 fw-semibold">Cek Jadwal Lapangan</a>
-                </div>
+                <p class="lead mb-0">{{ $site->get('deskripsi_hero') }}</p>
             </div>
         </div>
 
