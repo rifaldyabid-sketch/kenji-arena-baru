@@ -2006,9 +2006,12 @@ input[type="date"] {
     inset: 0;
     width: 100vw;
     height: 100vh;
+    height: 100dvh;
     z-index: 0;
     pointer-events: none;
     display: block;
+    transform: translateZ(0);
+    will-change: transform;
 }
 body.has-3d-bg {
     background: #04070f !important;
@@ -2035,4 +2038,22 @@ body.has-3d-bg .card-kenji {
 }
 body.has-3d-bg .site-footer {
     background: rgba(4, 7, 15, .88) !important;
+}
+
+@media (max-width: 767.98px) {
+    body.has-3d-bg .hero.hero-photo {
+        background: radial-gradient(circle at 50% 18%, rgba(20, 102, 214, .24), transparent 60%),
+                    linear-gradient(180deg, rgba(4, 7, 15, .48) 0%, rgba(4, 7, 15, .34) 55%, rgba(4, 7, 15, .56) 100%) !important;
+    }
+    body.has-3d-bg .section {
+        background: rgba(4, 8, 18, .40) !important;
+    }
+    body.has-3d-bg .card-kenji {
+        background: rgba(7, 15, 32, .76) !important;
+        backdrop-filter: blur(6px);
+        -webkit-backdrop-filter: blur(6px);
+    }
+    .lokasi-map-embed iframe {
+        height: 280px !important;
+    }
 }
