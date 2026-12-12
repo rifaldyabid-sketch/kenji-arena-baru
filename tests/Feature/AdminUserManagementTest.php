@@ -29,7 +29,7 @@ class AdminUserManagementTest extends TestCase
         $this->actingAs($admin)
             ->get(route('admin.users.index'))
             ->assertStatus(200)
-            ->assertSee('Kelola User')
+            ->assertSee('Kelola Pengguna')
             ->assertDontSee($admin->email);
 
         // Tambah user baru
@@ -48,27 +48,29 @@ class AdminUserManagementTest extends TestCase
         $this->assertSame('pelanggan', $created->role);
         $this->assertTrue(Hash::check('Password123!', $created->password));
 
-        // Edit user & ubah peran ke admin
+        // Edit user & ubah peran ke admin_1
+        $lap = \App\Models\Lapangan::create(['nama' => 'Lapangan Uji', 'tarif_per_jam' => 100000, 'status' => 'aktif', 'segera_hadir' => false]);
         $this->actingAs($admin)
             ->put(route('admin.users.update', $created), [
-                'name' => 'User Jadi Admin',
+                'name' => 'User Jadi Admin 1',
                 'email' => 'baru@example.com',
                 'phone' => '081299990001',
-                'role' => 'admin',
+                'role' => 'admin_1',
+                'lapangan_id' => $lap->id,
                 'password' => '',
             ])
             ->assertRedirect();
 
         $created->refresh();
-        $this->assertSame('User Jadi Admin', $created->name);
-        $this->assertSame('admin', $created->role);
+        $this->assertSame('User Jadi Admin 1', $created->name);
+        $this->assertSame('admin_1', $created->role);
 
-        // Hapus user lain
+        // Hapus user (soft delete agar riwayat transaksi tetap aman)
         $this->actingAs($admin)
             ->delete(route('admin.users.destroy', $created))
             ->assertRedirect();
 
-        $this->assertDatabaseMissing('users', ['id' => $created->id]);
+        $this->assertSoftDeleted('users', ['id' => $created->id]);
     }
 
     public function test_admin_cannot_delete_or_demote_self(): void

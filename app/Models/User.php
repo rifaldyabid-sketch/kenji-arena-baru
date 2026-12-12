@@ -3,14 +3,25 @@
 namespace App\Models;
 
 use App\Notifications\ResetPasswordAdminNotification;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
+use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 
 class User extends Authenticatable
 {
     use Notifiable;
+    use SoftDeletes;
+
+    public const ROLE_SUPER_ADMIN = 'super_admin';
+    public const ROLE_ADMIN_1 = 'admin_1';
+    public const ROLE_ADMIN_2 = 'admin_2';
+    public const ROLE_PELANGGAN = 'pelanggan';
+
+    public const ADMIN_ROLES = ['admin', 'super_admin', 'admin_1', 'admin_2'];
+    public const OPERATIONAL_ADMIN_ROLES = ['admin_1', 'admin_2'];
 
     public const AVAILABLE_PERMISSIONS = [
         'manage_bookings' => 'Kelola Pemesanan & Pembayaran',
@@ -22,7 +33,7 @@ class User extends Authenticatable
     ];
 
     protected $fillable = [
-        'name', 'email', 'password', 'role', 'phone',
+        'name', 'username', 'email', 'password', 'role', 'lapangan_id', 'phone',
         'is_active', 'permissions', 'two_factor_enabled',
         'last_login_at', 'last_login_ip',
     ];
@@ -64,14 +75,73 @@ class User extends Authenticatable
         return in_array($permission, $this->permissions ?? [], true);
     }
 
+    public function isSuperAdmin(): bool
+    {
+        return in_array($this->role, ['admin', self::ROLE_SUPER_ADMIN], true);
+    }
+
+    public function isOperationalAdmin(): bool
+    {
+        return in_array($this->role, self::OPERATIONAL_ADMIN_ROLES, true);
+    }
+
     public function isAdmin(): bool
     {
-        return $this->role === 'admin';
+        return in_array($this->role, self::ADMIN_ROLES, true);
     }
 
     public function isPelanggan(): bool
     {
-        return $this->role === 'pelanggan';
+        return $this->role === self::ROLE_PELANGGAN;
+    }
+
+    public function assignedLapanganId(): ?int
+    {
+        if (! $this->isOperationalAdmin()) {
+            return null;
+        }
+
+        return $this->lapangan_id ? (int) $this->lapangan_id : null;
+    }
+
+    public function canAccessLapangan(?int $lapanganId): bool
+    {
+        if ($this->isSuperAdmin()) {
+            return true;
+        }
+
+        if ($this->isOperationalAdmin()) {
+            return $lapanganId !== null
+                && $this->lapangan_id !== null
+                && (int) $this->lapangan_id === (int) $lapanganId;
+        }
+
+        return false;
+    }
+
+    public function labelRole(): string
+    {
+        return match ($this->role) {
+            'admin', self::ROLE_SUPER_ADMIN => 'SUPER ADMIN',
+            self::ROLE_ADMIN_1 => 'ADMIN 1',
+            self::ROLE_ADMIN_2 => 'ADMIN 2',
+            default => 'PELANGGAN',
+        };
+    }
+
+    public function badgeRoleClass(): string
+    {
+        return match ($this->role) {
+            'admin', self::ROLE_SUPER_ADMIN => 'bg-primary',
+            self::ROLE_ADMIN_1 => 'bg-info text-dark',
+            self::ROLE_ADMIN_2 => 'bg-warning text-dark',
+            default => 'bg-secondary',
+        };
+    }
+
+    public function lapangan(): BelongsTo
+    {
+        return $this->belongsTo(Lapangan::class, 'lapangan_id');
     }
 
     public function chatThread(): HasOne

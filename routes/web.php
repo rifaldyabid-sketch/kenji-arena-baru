@@ -93,25 +93,6 @@ Route::prefix('admin')->name('admin.')->middleware('admin')->group(function () {
     Route::get('/', [DashboardController::class, 'index'])->name('dashboard');
     Route::get('notifikasi', [NotificationController::class, 'index'])->name('notifikasi.index');
 
-    Route::resource('lapangan', LapanganController::class)->except('show');
-
-    Route::get('event/bukti/{registration}', [AdminEventController::class, 'proof'])
-        ->whereNumber('registration')
-        ->name('event.registration.proof');
-    Route::post('event/{event}/pendaftar/{registration}/terima', [AdminEventController::class, 'approveRegistration'])
-        ->whereNumber('registration')
-        ->name('event.registration.approve');
-    Route::post('event/{event}/pendaftar/{registration}/tolak', [AdminEventController::class, 'rejectRegistration'])
-        ->whereNumber('registration')
-        ->name('event.registration.reject');
-    Route::resource('event', AdminEventController::class);
-
-    Route::get('jadwal', [JadwalController::class, 'index'])->name('jadwal.index');
-    Route::post('jadwal', [JadwalController::class, 'store'])->name('jadwal.store');
-    Route::post('jadwal/toggle', [JadwalController::class, 'toggle'])->name('jadwal.toggle');
-    Route::post('jadwal/reset', [JadwalController::class, 'reset'])->name('jadwal.reset');
-    Route::delete('jadwal/{jadwal}', [JadwalController::class, 'destroy'])->name('jadwal.destroy');
-
     Route::get('pemesanan', [BookingController::class, 'index'])->name('pemesanan.index');
     Route::post('pemesanan/{booking}/konfirmasi', [BookingController::class, 'konfirmasi'])->name('pemesanan.konfirmasi');
     Route::post('pemesanan/{booking}/tolak', [BookingController::class, 'tolak'])->name('pemesanan.tolak');
@@ -122,8 +103,6 @@ Route::prefix('admin')->name('admin.')->middleware('admin')->group(function () {
     Route::get('rekapan/cetak', [RekapanController::class, 'cetak'])->name('rekapan.cetak');
     Route::get('rekapan/export-pdf', [RekapanController::class, 'exportPdf'])->name('rekapan.pdf');
     Route::get('rekapan/export-excel', [RekapanController::class, 'exportExcel'])->name('rekapan.excel');
-    Route::get('rekapan/reset', [RekapanController::class, 'resetForm'])->name('rekapan.reset.form');
-    Route::post('rekapan/reset', [RekapanController::class, 'resetExecute'])->middleware('throttle:10,1')->name('rekapan.reset.execute');
 
     Route::get('pembayaran', [PembayaranController::class, 'index'])->name('pembayaran.index');
     Route::put('pembayaran/pengaturan', [PembayaranController::class, 'updatePengaturan'])->name('pembayaran.pengaturan');
@@ -132,50 +111,76 @@ Route::prefix('admin')->name('admin.')->middleware('admin')->group(function () {
     Route::post('pembayaran/{pembayaran}/verifikasi', [PembayaranController::class, 'verifikasi'])->name('pembayaran.verifikasi');
     Route::post('pembayaran/{pembayaran}/tolak', [PembayaranController::class, 'tolak'])->name('pembayaran.tolak');
 
-    Route::get('chat', [AdminChatController::class, 'index'])->name('chat.index');
-    Route::put('chat/whatsapp', [AdminChatController::class, 'updateWhatsapp'])->name('chat.whatsapp.update');
-    Route::get('chat/threads', [AdminChatController::class, 'threads'])->name('chat.threads');
-    Route::get('chat/unread', [AdminChatController::class, 'unread'])->name('chat.unread');
-    Route::post('chat/mulai', [AdminChatController::class, 'start'])->name('chat.start');
-    Route::get('chat/lampiran/{message}', [AdminChatController::class, 'attachment'])
-        ->whereNumber('message')
-        ->name('chat.attachment');
-    Route::get('chat/{thread}/pesan', [AdminChatController::class, 'messages'])
-        ->whereNumber('thread')
-        ->name('chat.messages');
-    Route::post('chat/{thread}/pesan', [AdminChatController::class, 'store'])
-        ->whereNumber('thread')
-        ->middleware('throttle:60,1')
-        ->name('chat.store');
-    Route::patch('chat/{thread}/pesan/{message}', [AdminChatController::class, 'update'])
-        ->whereNumber(['thread', 'message'])
-        ->name('chat.update');
-    Route::delete('chat/{thread}/pesan/{message}', [AdminChatController::class, 'destroy'])
-        ->whereNumber(['thread', 'message'])
-        ->name('chat.destroy');
+    /* ---------- Route Khusus Super Admin (Admin Utama) ---------- */
+    Route::middleware('super_admin')->group(function () {
+        Route::resource('lapangan', LapanganController::class)->except('show');
 
-    Route::get('laporan', [LaporanController::class, 'index'])->name('laporan.index');
+        Route::get('event/bukti/{registration}', [AdminEventController::class, 'proof'])
+            ->whereNumber('registration')
+            ->name('event.registration.proof');
+        Route::post('event/{event}/pendaftar/{registration}/terima', [AdminEventController::class, 'approveRegistration'])
+            ->whereNumber('registration')
+            ->name('event.registration.approve');
+        Route::post('event/{event}/pendaftar/{registration}/tolak', [AdminEventController::class, 'rejectRegistration'])
+            ->whereNumber('registration')
+            ->name('event.registration.reject');
+        Route::resource('event', AdminEventController::class);
 
-    Route::resource('users', UserController::class)->only(['index', 'store', 'update', 'destroy']);
+        Route::get('jadwal', [JadwalController::class, 'index'])->name('jadwal.index');
+        Route::post('jadwal', [JadwalController::class, 'store'])->name('jadwal.store');
+        Route::post('jadwal/toggle', [JadwalController::class, 'toggle'])->name('jadwal.toggle');
+        Route::post('jadwal/reset', [JadwalController::class, 'reset'])->name('jadwal.reset');
+        Route::delete('jadwal/{jadwal}', [JadwalController::class, 'destroy'])->name('jadwal.destroy');
 
-    Route::get('peraturan', [PengaturanController::class, 'peraturan'])->name('peraturan.index');
-    Route::put('peraturan', [PengaturanController::class, 'updatePeraturan'])->name('peraturan.update');
+        Route::get('rekapan/reset', [RekapanController::class, 'resetForm'])->name('rekapan.reset.form');
+        Route::post('rekapan/reset', [RekapanController::class, 'resetExecute'])->middleware('throttle:10,1')->name('rekapan.reset.execute');
 
-    Route::resource('galeri', AdminGaleriController::class)->only(['index', 'store', 'update', 'destroy']);
-    Route::get('slider', [SliderController::class, 'index'])->name('slider.index');
-    Route::put('slider/{slide}', [SliderController::class, 'update'])->name('slider.update');
+        Route::get('chat', [AdminChatController::class, 'index'])->name('chat.index');
+        Route::put('chat/whatsapp', [AdminChatController::class, 'updateWhatsapp'])->name('chat.whatsapp.update');
+        Route::get('chat/threads', [AdminChatController::class, 'threads'])->name('chat.threads');
+        Route::get('chat/unread', [AdminChatController::class, 'unread'])->name('chat.unread');
+        Route::post('chat/mulai', [AdminChatController::class, 'start'])->name('chat.start');
+        Route::get('chat/lampiran/{message}', [AdminChatController::class, 'attachment'])
+            ->whereNumber('message')
+            ->name('chat.attachment');
+        Route::get('chat/{thread}/pesan', [AdminChatController::class, 'messages'])
+            ->whereNumber('thread')
+            ->name('chat.messages');
+        Route::post('chat/{thread}/pesan', [AdminChatController::class, 'store'])
+            ->whereNumber('thread')
+            ->middleware('throttle:60,1')
+            ->name('chat.store');
+        Route::patch('chat/{thread}/pesan/{message}', [AdminChatController::class, 'update'])
+            ->whereNumber(['thread', 'message'])
+            ->name('chat.update');
+        Route::delete('chat/{thread}/pesan/{message}', [AdminChatController::class, 'destroy'])
+            ->whereNumber(['thread', 'message'])
+            ->name('chat.destroy');
 
-    Route::get('security', [SecurityCenterController::class, 'index'])->name('security.index');
-    Route::post('security/users/{user}/toggle-status', [SecurityCenterController::class, 'toggleUserStatus'])->name('security.users.toggle');
-    Route::put('security/users/{user}/access', [SecurityCenterController::class, 'updateUserAccess'])->name('security.users.access');
-    Route::delete('security/sessions/{sessionId}', [SecurityCenterController::class, 'terminateSession'])->name('security.sessions.destroy');
-    Route::post('security/sessions/logout-all', [SecurityCenterController::class, 'terminateAllSessions'])->name('security.sessions.logout-all');
-    Route::put('security/settings', [SecurityCenterController::class, 'updateSettings'])->name('security.settings.update');
-    Route::post('security/backups', [SecurityCenterController::class, 'createBackup'])->name('security.backups.store');
-    Route::post('security/backups/{backup}/verify', [SecurityCenterController::class, 'verifyBackup'])->name('security.backups.verify');
-    Route::post('security/backups/{backup}/restore', [SecurityCenterController::class, 'restoreBackup'])->name('security.backups.restore');
-    Route::delete('security/backups/{backup}', [SecurityCenterController::class, 'deleteBackup'])->name('security.backups.destroy');
+        Route::get('laporan', [LaporanController::class, 'index'])->name('laporan.index');
 
-    Route::get('pengaturan', [PengaturanController::class, 'index'])->name('pengaturan.index');
-    Route::put('pengaturan', [PengaturanController::class, 'update'])->name('pengaturan.update');
+        Route::resource('users', UserController::class)->only(['index', 'store', 'update', 'destroy']);
+        Route::post('users/{user}/toggle-status', [UserController::class, 'toggleStatus'])->name('users.toggle');
+
+        Route::get('peraturan', [PengaturanController::class, 'peraturan'])->name('peraturan.index');
+        Route::put('peraturan', [PengaturanController::class, 'updatePeraturan'])->name('peraturan.update');
+
+        Route::resource('galeri', AdminGaleriController::class)->only(['index', 'store', 'update', 'destroy']);
+        Route::get('slider', [SliderController::class, 'index'])->name('slider.index');
+        Route::put('slider/{slide}', [SliderController::class, 'update'])->name('slider.update');
+
+        Route::get('security', [SecurityCenterController::class, 'index'])->name('security.index');
+        Route::post('security/users/{user}/toggle-status', [SecurityCenterController::class, 'toggleUserStatus'])->name('security.users.toggle');
+        Route::put('security/users/{user}/access', [SecurityCenterController::class, 'updateUserAccess'])->name('security.users.access');
+        Route::delete('security/sessions/{sessionId}', [SecurityCenterController::class, 'terminateSession'])->name('security.sessions.destroy');
+        Route::post('security/sessions/logout-all', [SecurityCenterController::class, 'terminateAllSessions'])->name('security.sessions.logout-all');
+        Route::put('security/settings', [SecurityCenterController::class, 'updateSettings'])->name('security.settings.update');
+        Route::post('security/backups', [SecurityCenterController::class, 'createBackup'])->name('security.backups.store');
+        Route::post('security/backups/{backup}/verify', [SecurityCenterController::class, 'verifyBackup'])->name('security.backups.verify');
+        Route::post('security/backups/{backup}/restore', [SecurityCenterController::class, 'restoreBackup'])->name('security.backups.restore');
+        Route::delete('security/backups/{backup}', [SecurityCenterController::class, 'deleteBackup'])->name('security.backups.destroy');
+
+        Route::get('pengaturan', [PengaturanController::class, 'index'])->name('pengaturan.index');
+        Route::put('pengaturan', [PengaturanController::class, 'update'])->name('pengaturan.update');
+    });
 });

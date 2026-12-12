@@ -29,10 +29,22 @@ class BookingController extends Controller
             'lapangan_id' => 'nullable|integer|exists:lapangan,id',
         ]);
 
-        $lapanganList = Lapangan::orderBy('id')->get();
-        $lapanganAktifId = $request->filled('lapangan_id')
-            ? (int) $request->query('lapangan_id')
-            : ($lapanganList->first()?->id);
+        $user = $request->user();
+        $assignedLapId = $user?->assignedLapanganId();
+
+        // Isolasi backend ketat: Admin 1 & Admin 2 hanya boleh mengakses lapangan yang ditugaskan.
+        if ($user && $user->isOperationalAdmin()) {
+            if ($request->filled('lapangan_id') && (int) $request->query('lapangan_id') !== $assignedLapId) {
+                abort(403, 'Anda tidak memiliki akses ke data pemesanan lapangan tersebut.');
+            }
+            $lapanganList = $assignedLapId ? Lapangan::whereKey($assignedLapId)->get() : collect();
+            $lapanganAktifId = $assignedLapId ?? -1;
+        } else {
+            $lapanganList = Lapangan::orderBy('id')->get();
+            $lapanganAktifId = $request->filled('lapangan_id')
+                ? (int) $request->query('lapangan_id')
+                : ($lapanganList->first()?->id);
+        }
         $lapanganAktif = $lapanganList->firstWhere('id', $lapanganAktifId);
 
         // Hitung jumlah booking aktif (menunggu / dikonfirmasi, belum selesai) per lapangan untuk notification badge di tab lapangan
@@ -110,6 +122,8 @@ class BookingController extends Controller
 
     public function konfirmasi(Booking $booking)
     {
+        abort_unless(request()->user()->canAccessLapangan($booking->lapangan_id), 403, 'Akses ditolak untuk lapangan ini.');
+
         if ($booking->status !== 'menunggu') {
             return back()->with('error', 'Hanya booking berstatus menunggu yang bisa dikonfirmasi.');
         }
@@ -127,6 +141,8 @@ class BookingController extends Controller
 
     public function tolak(Request $request, Booking $booking)
     {
+        abort_unless($request->user()->canAccessLapangan($booking->lapangan_id), 403, 'Akses ditolak untuk lapangan ini.');
+
         $data = $request->validate(['catatan_admin' => 'required|string|max:500']);
 
         if (! in_array($booking->status, ['menunggu', 'dikonfirmasi'], true)) {
@@ -140,6 +156,8 @@ class BookingController extends Controller
 
     public function batalkan(Request $request, Booking $booking)
     {
+        abort_unless($request->user()->canAccessLapangan($booking->lapangan_id), 403, 'Akses ditolak untuk lapangan ini.');
+
         if (! in_array($booking->status, ['menunggu', 'dikonfirmasi'], true)) {
             return back()->with('error', 'Booking ini sudah tidak bisa dibatalkan.');
         }
@@ -185,6 +203,8 @@ class BookingController extends Controller
 
     public function selesai(Booking $booking)
     {
+        abort_unless(request()->user()->canAccessLapangan($booking->lapangan_id), 403, 'Akses ditolak untuk lapangan ini.');
+
         if ($booking->status !== 'dikonfirmasi') {
             return back()->with('error', 'Hanya booking yang sudah dikonfirmasi bisa ditandai selesai.');
         }

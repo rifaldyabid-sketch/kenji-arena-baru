@@ -4,6 +4,7 @@ use App\Http\Middleware\EnforceSessionTimeout;
 use App\Http\Middleware\EnsureAdmin;
 use App\Http\Middleware\EnsureCustomer;
 use App\Http\Middleware\EnsureRegisteredForBooking;
+use App\Http\Middleware\EnsureSuperAdmin;
 use App\Http\Middleware\SecurityHeaders;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
@@ -23,6 +24,7 @@ return Application::configure(basePath: dirname(__DIR__))
 
         $middleware->alias([
             'admin' => EnsureAdmin::class,
+            'super_admin' => EnsureSuperAdmin::class,
             'pelanggan' => EnsureCustomer::class,
             'booking.auth' => EnsureRegisteredForBooking::class,
         ]);

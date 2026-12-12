@@ -30,20 +30,27 @@
             <div class="collapse d-lg-block mt-3 mt-lg-0" id="adminSidebarNav">
             <nav class="nav flex-column gap-1">
                 @php
-                    $menu = [
-                        ['admin.dashboard', 'Dashboard', 'Dashboard'],
-                        ['admin.pemesanan.index', 'Kelola pemesanan & pembayaran', 'Pemesanan & Pembayaran'],
-                        ['admin.rekapan.index', 'Laporan pendapatan', 'Laporan Pendapatan'],
-                        ['admin.lapangan.index', 'Kelola lapangan', 'Lapangan'],
-                        ['admin.jadwal.index', 'Jadwal & tutup lapangan', 'Jadwal'],
-                        ['admin.peraturan.index', 'Kelola peraturan lapangan', 'Peraturan'],
-                        ['admin.event.index', 'Kelola event & turnamen', 'Event'],
-                        ['admin.galeri.index', 'Kelola galeri foto', 'Galeri'],
-                        ['admin.slider.index', 'Kelola slider beranda', 'Slider Beranda'],
-                        ['admin.users.index', 'Kelola akun pengguna', 'Kelola Pengguna'],
-                        ['admin.security.index', 'Pusat keamanan & audit', 'Security Center'],
-                        ['admin.pengaturan.index', 'Pengaturan website', 'Pengaturan'],
-                    ];
+                    $isSuperAdminNav = auth()->user()?->isSuperAdmin();
+                    $menu = $isSuperAdminNav
+                        ? [
+                            ['admin.dashboard', 'Dashboard', 'Dashboard'],
+                            ['admin.pemesanan.index', 'Kelola pemesanan & pembayaran', 'Pemesanan & Pembayaran'],
+                            ['admin.rekapan.index', 'Laporan pendapatan', 'Laporan Pendapatan'],
+                            ['admin.lapangan.index', 'Kelola lapangan', 'Lapangan'],
+                            ['admin.jadwal.index', 'Jadwal & tutup lapangan', 'Jadwal'],
+                            ['admin.peraturan.index', 'Kelola peraturan lapangan', 'Peraturan'],
+                            ['admin.event.index', 'Kelola event & turnamen', 'Event'],
+                            ['admin.galeri.index', 'Kelola galeri foto', 'Galeri'],
+                            ['admin.slider.index', 'Kelola slider beranda', 'Slider Beranda'],
+                            ['admin.users.index', 'Kelola akun pengguna', 'Kelola Pengguna'],
+                            ['admin.security.index', 'Pusat keamanan & audit', 'Security Center'],
+                            ['admin.pengaturan.index', 'Pengaturan website', 'Pengaturan'],
+                        ]
+                        : [
+                            ['admin.dashboard', 'Dashboard', 'Dashboard'],
+                            ['admin.pemesanan.index', 'Kelola pemesanan & pembayaran', 'Pemesanan & Pembayaran'],
+                            ['admin.rekapan.index', 'Laporan pendapatan', 'Laporan Pendapatan'],
+                        ];
                 @endphp
                 @php
                     $notifSummary = $adminNotifications ?? [
@@ -168,7 +175,12 @@
                         </div>
                     </div>
 
-                    <span class="badge bg-success">Admin Terautentikasi</span>
+                    <span class="badge {{ auth()->user()?->badgeRoleClass() ?? 'bg-success' }}">
+                        {{ auth()->user()?->labelRole() ?? 'ADMIN' }}
+                        @if (auth()->user()?->isOperationalAdmin() && auth()->user()?->lapangan)
+                            &bull; {{ auth()->user()->lapangan->nama }}
+                        @endif
+                    </span>
                 </div>
             </div>
 

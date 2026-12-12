@@ -23,6 +23,7 @@ class PembayaranController extends Controller
     /** Tampilkan file bukti pembayaran langsung dari storage (tidak bergantung symlink /storage di hosting). */
     public function bukti(Pembayaran $pembayaran)
     {
+        abort_unless(request()->user()->canAccessLapangan($pembayaran->booking?->lapangan_id), 403, 'Akses ditolak untuk bukti pembayaran lapangan ini.');
         abort_if(! $pembayaran->bukti || ! Storage::disk('public')->exists($pembayaran->bukti), 404);
 
         return response()->file(Storage::disk('public')->path($pembayaran->bukti));
@@ -33,6 +34,8 @@ class PembayaranController extends Controller
      */
     public function update(Request $request, Pembayaran $pembayaran)
     {
+        abort_unless($request->user()->canAccessLapangan($pembayaran->booking?->lapangan_id), 403, 'Akses ditolak untuk transaksi lapangan ini.');
+
         $data = $request->validate([
             'metode' => 'required|in:transfer_bank,qris,ewallet,tunai',
             'kanal' => 'nullable|string|max:30',
@@ -94,6 +97,10 @@ class PembayaranController extends Controller
         $data = $request->validate($rules);
         $lapanganId = isset($data['lapangan_id']) ? (int) $data['lapangan_id'] : null;
 
+        if ($request->user()->isOperationalAdmin()) {
+            abort_unless($request->user()->canAccessLapangan($lapanganId), 403, 'Anda hanya dapat mengatur metode pembayaran lapangan yang ditugaskan.');
+        }
+
         PaymentConfig::saveFromRequest($request, $data, $lapanganId);
 
         $namaLapangan = $lapanganId ? \App\Models\Lapangan::whereKey($lapanganId)->value('nama') : null;
@@ -119,6 +126,8 @@ class PembayaranController extends Controller
      */
     public function verifikasi(Request $request, Pembayaran $pembayaran)
     {
+        abort_unless($request->user()->canAccessLapangan($pembayaran->booking?->lapangan_id), 403, 'Akses ditolak untuk transaksi lapangan ini.');
+
         $data = $request->validate([
             'jenis' => 'required|in:dp,lunas',
             'jumlah' => 'required|integer|min:1',
@@ -201,6 +210,8 @@ class PembayaranController extends Controller
 
     public function tolak(Request $request, Pembayaran $pembayaran)
     {
+        abort_unless($request->user()->canAccessLapangan($pembayaran->booking?->lapangan_id), 403, 'Akses ditolak untuk transaksi lapangan ini.');
+
         $data = $request->validate(['catatan' => 'required|string|max:500']);
 
         DB::transaction(function () use ($request, $pembayaran, $data) {

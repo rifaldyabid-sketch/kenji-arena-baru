@@ -1,42 +1,62 @@
 @extends('layouts.admin')
 
-@section('judul', 'Kelola User')
-@section('subjudul', 'Tambah, edit peran, atau hapus akun admin dan pelanggan.')
+@section('judul', 'Kelola Pengguna')
+@section('subjudul', 'Pusat kendali Admin Utama untuk mengelola akun Admin 1, Admin 2, penugasan lapangan, dan pelanggan.')
 
 @section('konten')
-{{-- Filter & Tambah User --}}
+{{-- Filter & Tombol Tambah Admin / Tambah User --}}
 <div class="admin-card mb-4 d-flex justify-content-between align-items-end flex-wrap gap-3">
     <form method="GET" action="{{ route('admin.users.index') }}" class="d-flex flex-wrap gap-2 align-items-end">
         <div>
-            <label class="form-label" for="cari">Cari user</label>
-            <input type="text" id="cari" name="cari" class="form-control" value="{{ request('cari') }}" placeholder="Nama, email, atau HP">
+            <label class="form-label" for="cari">Cari pengguna</label>
+            <input type="text" id="cari" name="cari" class="form-control" value="{{ request('cari') }}" placeholder="Nama, username, email, HP">
         </div>
         <div>
             <label class="form-label" for="role">Peran</label>
             <select id="role" name="role" class="form-select">
                 <option value="">Semua</option>
-                <option value="admin" @selected(request('role') === 'admin')>Admin</option>
+                <option value="super_admin" @selected(in_array(request('role'), ['super_admin', 'admin'], true))>Super Admin</option>
+                <option value="admin_1" @selected(request('role') === 'admin_1')>Admin 1</option>
+                <option value="admin_2" @selected(request('role') === 'admin_2')>Admin 2</option>
                 <option value="pelanggan" @selected(request('role') === 'pelanggan')>Pelanggan</option>
             </select>
         </div>
+        <div>
+            <label class="form-label" for="status">Status</label>
+            <select id="status" name="status" class="form-select">
+                <option value="">Semua</option>
+                <option value="aktif" @selected(request('status') === 'aktif')>Aktif</option>
+                <option value="nonaktif" @selected(request('status') === 'nonaktif')>Nonaktif</option>
+            </select>
+        </div>
         <button class="btn btn-outline-primary">Filter</button>
+        @if (request()->hasAny(['cari', 'role', 'status']))
+            <a href="{{ route('admin.users.index') }}" class="btn btn-outline-secondary">Reset</a>
+        @endif
     </form>
 
-    <button type="button" class="btn btn-success" data-bs-toggle="modal" data-bs-target="#modalTambahUser">
-        + Tambah User
-    </button>
+    <div class="d-flex flex-wrap gap-2">
+        <button type="button" class="btn btn-primary fw-semibold" data-bs-toggle="modal" data-bs-target="#modalTambahAdmin">
+            + Tambah Admin
+        </button>
+        <button type="button" class="btn btn-success fw-semibold" data-bs-toggle="modal" data-bs-target="#modalTambahUser">
+            + Tambah User
+        </button>
+    </div>
 </div>
 
-{{-- Tabel User --}}
+{{-- Tabel Pengguna --}}
 <div class="admin-card">
     <div class="table-responsive">
         <table class="table align-middle mb-0">
             <thead>
                 <tr>
-                    <th>Nama</th>
+                    <th>Nama Pengguna</th>
                     <th>Email</th>
                     <th>No. WhatsApp</th>
                     <th>Peran</th>
+                    <th>Lapangan Dikelola</th>
+                    <th>Status</th>
                     <th>Terdaftar</th>
                     <th class="text-end">Aksi</th>
                 </tr>
@@ -44,36 +64,58 @@
             <tbody>
                 @forelse ($users as $u)
                     <tr>
-                        <td class="fw-semibold">
-                            {{ $u->name }}
-                            @if ($u->id === auth()->id())
-                                <span class="badge bg-light text-primary border ms-1">Anda</span>
+                        <td>
+                            <div class="fw-semibold">{{ $u->name }}</div>
+                            @if ($u->username)
+                                <div class="small text-secondary">{{ '@' . $u->username }}</div>
                             @endif
                         </td>
                         <td>{{ $u->email }}</td>
-                        <td>{{ $u->phone ?: '-' }}</td>
+                        <td class="text-nowrap">{{ $u->phone ?: '-' }}</td>
                         <td>
-                            <span class="badge {{ $u->isAdmin() ? 'bg-success' : 'bg-secondary' }} text-uppercase">
-                                {{ $u->role }}
+                            <span class="badge {{ $u->badgeRoleClass() }} text-uppercase">
+                                {{ $u->labelRole() }}
                             </span>
                         </td>
-                        <td class="small text-secondary">{{ $u->created_at->format('d M Y') }}</td>
+                        <td>
+                            @if ($u->isSuperAdmin())
+                                <span class="badge bg-light text-primary border">Semua Lapangan</span>
+                            @elseif ($u->isOperationalAdmin())
+                                <span class="badge bg-light text-dark border">
+                                    {{ $u->lapangan?->nama ?? 'Belum ditugaskan' }}
+                                </span>
+                            @else
+                                <span class="text-secondary small">-</span>
+                            @endif
+                        </td>
+                        <td>
+                            <span class="badge {{ $u->isActive() ? 'bg-success' : 'bg-danger' }} text-uppercase">
+                                {{ $u->isActive() ? 'AKTIF' : 'NONAKTIF' }}
+                            </span>
+                        </td>
+                        <td class="small text-secondary text-nowrap">{{ $u->created_at?->format('d M Y') }}</td>
                         <td class="text-end text-nowrap">
                             <button type="button" class="btn btn-sm btn-outline-primary" data-bs-toggle="modal" data-bs-target="#modalEditUser{{ $u->id }}">
                                 Edit
                             </button>
-                            @if ($u->id !== auth()->id())
-                                <form method="POST" action="{{ route('admin.users.destroy', $u) }}" class="d-inline" onsubmit="return confirm('Yakin ingin menghapus user {{ $u->name }}?')">
+                            @if ($u->id !== auth()->id() && ! $u->isSuperAdmin())
+                                <form method="POST" action="{{ route('admin.users.toggle', $u) }}" class="d-inline" onsubmit="return confirm('{{ $u->isActive() ? 'Nonaktifkan' : 'Aktifkan kembali' }} akun {{ $u->name }}?')">
+                                    @csrf
+                                    <button type="submit" class="btn btn-sm {{ $u->isActive() ? 'btn-outline-warning text-dark' : 'btn-outline-success' }}">
+                                        {{ $u->isActive() ? 'Nonaktifkan' : 'Aktifkan' }}
+                                    </button>
+                                </form>
+                                <form method="POST" action="{{ route('admin.users.destroy', $u) }}" class="d-inline" onsubmit="return confirm('Hapus akun {{ $u->name }}? Riwayat transaksi dan audit tetap tersimpan aman.')">
                                     @csrf
                                     @method('DELETE')
-                                    <button class="btn btn-sm btn-outline-danger">Hapus</button>
+                                    <button type="submit" class="btn btn-sm btn-outline-danger">Hapus</button>
                                 </form>
                             @endif
                         </td>
                     </tr>
                 @empty
                     <tr>
-                        <td colspan="6" class="text-secondary">Belum ada data user.</td>
+                        <td colspan="8" class="text-secondary text-center py-4">Belum ada data pengguna yang sesuai filter.</td>
                     </tr>
                 @endforelse
             </tbody>
@@ -82,9 +124,79 @@
     <div class="mt-3">{{ $users->links() }}</div>
 </div>
 
-{{-- Modal Tambah User --}}
+{{-- ==================== MODAL + TAMBAH ADMIN (ADMIN 1 / ADMIN 2) ==================== --}}
+<div class="modal fade" id="modalTambahAdmin" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-centered">
+        <form method="POST" action="{{ route('admin.users.store') }}" class="modal-content">
+            @csrf
+            <input type="hidden" name="form_mode" value="admin_create">
+            <div class="modal-header">
+                <div>
+                    <h5 class="modal-title fw-bold mb-0">Tambah Akun Admin Operasional</h5>
+                    <div class="small text-secondary">Buat akun Admin 1 atau Admin 2 beserta penugasan lapangan yang dikelola.</div>
+                </div>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Tutup"></button>
+            </div>
+            <div class="modal-body row g-3">
+                <div class="col-md-6">
+                    <label class="form-label" for="adm_name">Nama lengkap</label>
+                    <input type="text" id="adm_name" name="name" class="form-control" required maxlength="100" placeholder="Contoh: Admin Lapangan 1">
+                </div>
+                <div class="col-md-6">
+                    <label class="form-label" for="adm_username">Username</label>
+                    <input type="text" id="adm_username" name="username" class="form-control" required minlength="3" maxlength="60" placeholder="Contoh: admin_lap1">
+                </div>
+                <div class="col-md-6">
+                    <label class="form-label" for="adm_email">Email</label>
+                    <input type="email" id="adm_email" name="email" class="form-control" required maxlength="255" placeholder="admin1@kenjiarena.id">
+                </div>
+                <div class="col-md-6">
+                    <label class="form-label" for="adm_phone">Nomor WhatsApp</label>
+                    <input type="text" id="adm_phone" name="phone" class="form-control" maxlength="20" placeholder="0812xxxxxxxx">
+                </div>
+                <div class="col-md-6">
+                    <label class="form-label" for="adm_password">Password</label>
+                    <input type="password" id="adm_password" name="password" class="form-control" minlength="8" required>
+                </div>
+                <div class="col-md-6">
+                    <label class="form-label" for="adm_password_confirmation">Konfirmasi password</label>
+                    <input type="password" id="adm_password_confirmation" name="password_confirmation" class="form-control" minlength="8" required>
+                </div>
+                <div class="col-md-4">
+                    <label class="form-label" for="adm_role">Role Admin</label>
+                    <select id="adm_role" name="role" class="form-select" required>
+                        <option value="admin_1">Admin 1 (Pengelola Lapangan A)</option>
+                        <option value="admin_2">Admin 2 (Pengelola Lapangan B)</option>
+                    </select>
+                </div>
+                <div class="col-md-5">
+                    <label class="form-label" for="adm_lapangan">Lapangan yang dikelola</label>
+                    <select id="adm_lapangan" name="lapangan_id" class="form-select" required>
+                        <option value="">-- Pilih Lapangan --</option>
+                        @foreach ($lapanganList as $lap)
+                            <option value="{{ $lap->id }}">{{ $lap->nama }}</option>
+                        @endforeach
+                    </select>
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label" for="adm_status">Status Akun</label>
+                    <select id="adm_status" name="is_active" class="form-select" required>
+                        <option value="1" selected>Aktif</option>
+                        <option value="0">Nonaktif</option>
+                    </select>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Batal</button>
+                <button type="submit" class="btn btn-primary px-4">Simpan Admin</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+{{-- ==================== MODAL + TAMBAH USER (PELANGGAN / UMUM) ==================== --}}
 <div class="modal fade" id="modalTambahUser" tabindex="-1" aria-hidden="true">
-    <div class="modal-dialog">
+    <div class="modal-dialog modal-dialog-centered">
         <form method="POST" action="{{ route('admin.users.store') }}" class="modal-content">
             @csrf
             <div class="modal-header">
@@ -106,14 +218,25 @@
                 </div>
                 <div class="col-md-6">
                     <label class="form-label" for="add_role">Peran</label>
-                    <select id="add_role" name="role" class="form-select" required>
+                    <select id="add_role" name="role" class="form-select role-toggle-select" data-lap-wrap="add_lapangan_wrap" required>
                         <option value="pelanggan">Pelanggan</option>
-                        <option value="admin">Admin</option>
+                        <option value="admin_1">Admin 1</option>
+                        <option value="admin_2">Admin 2</option>
+                        <option value="super_admin">Super Admin</option>
                     </select>
                 </div>
                 <div class="col-md-6">
                     <label class="form-label" for="add_password">Password</label>
                     <input type="password" id="add_password" name="password" class="form-control" minlength="8" required>
+                </div>
+                <div class="col-12 d-none" id="add_lapangan_wrap">
+                    <label class="form-label" for="add_lapangan_id">Lapangan yang dikelola</label>
+                    <select id="add_lapangan_id" name="lapangan_id" class="form-select">
+                        <option value="">-- Pilih Lapangan --</option>
+                        @foreach ($lapanganList as $lap)
+                            <option value="{{ $lap->id }}">{{ $lap->nama }}</option>
+                        @endforeach
+                    </select>
                 </div>
             </div>
             <div class="modal-footer">
@@ -124,21 +247,31 @@
     </div>
 </div>
 
-{{-- Modal Edit User --}}
+{{-- ==================== MODAL EDIT USER / ADMIN ==================== --}}
 @foreach ($users as $u)
+    @php
+        $isOp = $u->isOperationalAdmin();
+    @endphp
     <div class="modal fade" id="modalEditUser{{ $u->id }}" tabindex="-1" aria-hidden="true">
-        <div class="modal-dialog">
+        <div class="modal-dialog modal-lg modal-dialog-centered">
             <form method="POST" action="{{ route('admin.users.update', $u) }}" class="modal-content">
                 @csrf
                 @method('PUT')
                 <div class="modal-header">
-                    <h5 class="modal-title fw-bold">Edit User: {{ $u->name }}</h5>
+                    <div>
+                        <h5 class="modal-title fw-bold mb-0">Edit Akun — {{ $u->name }}</h5>
+                        <div class="small text-secondary">Perubahan peran atau penugasan lapangan langsung diterapkan pada sesi berikutnya.</div>
+                    </div>
                     <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Tutup"></button>
                 </div>
                 <div class="modal-body row g-3">
-                    <div class="col-12">
+                    <div class="col-md-6">
                         <label class="form-label" for="edit_name_{{ $u->id }}">Nama lengkap</label>
                         <input type="text" id="edit_name_{{ $u->id }}" name="name" class="form-control" value="{{ $u->name }}" required maxlength="100">
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label" for="edit_username_{{ $u->id }}">Username</label>
+                        <input type="text" id="edit_username_{{ $u->id }}" name="username" class="form-control" value="{{ $u->username }}" maxlength="60" placeholder="Opsional">
                     </div>
                     <div class="col-md-6">
                         <label class="form-label" for="edit_email_{{ $u->id }}">Email</label>
@@ -148,32 +281,67 @@
                         <label class="form-label" for="edit_phone_{{ $u->id }}">No. WhatsApp</label>
                         <input type="text" id="edit_phone_{{ $u->id }}" name="phone" class="form-control" value="{{ $u->phone }}" maxlength="20">
                     </div>
-                    <div class="col-md-6">
+                    <div class="col-md-4">
                         <label class="form-label" for="edit_role_{{ $u->id }}">Peran</label>
-                        @if ($u->id === auth()->id())
-                            <input type="hidden" name="role" value="{{ $u->role }}">
-                            <select id="edit_role_{{ $u->id }}" class="form-select" disabled>
-                                <option value="admin" selected>Admin</option>
-                            </select>
-                            <div class="form-text text-secondary">Peran akun sendiri tidak dapat diubah.</div>
-                        @else
-                            <select id="edit_role_{{ $u->id }}" name="role" class="form-select" required>
-                                <option value="pelanggan" @selected($u->role === 'pelanggan')>Pelanggan</option>
-                                <option value="admin" @selected($u->role === 'admin')>Admin</option>
-                            </select>
-                        @endif
+                        <select id="edit_role_{{ $u->id }}"
+                                name="role"
+                                class="form-select role-toggle-select"
+                                data-lap-wrap="edit_lap_wrap_{{ $u->id }}"
+                                required>
+                            <option value="pelanggan" @selected($u->isPelanggan())>Pelanggan</option>
+                            <option value="admin_1" @selected($u->role === 'admin_1')>Admin 1</option>
+                            <option value="admin_2" @selected($u->role === 'admin_2')>Admin 2</option>
+                            <option value="super_admin" @selected($u->isSuperAdmin())>Super Admin</option>
+                        </select>
                     </div>
-                    <div class="col-md-6">
-                        <label class="form-label" for="edit_password_{{ $u->id }}">Password baru (opsional)</label>
-                        <input type="password" id="edit_password_{{ $u->id }}" name="password" class="form-control" minlength="8" placeholder="Kosongkan jika tetap">
+                    <div class="col-md-5 {{ $isOp ? '' : 'd-none' }}" id="edit_lap_wrap_{{ $u->id }}">
+                        <label class="form-label" for="edit_lap_{{ $u->id }}">Penugasan Lapangan</label>
+                        <select id="edit_lap_{{ $u->id }}" name="lapangan_id" class="form-select">
+                            <option value="">-- Pilih Lapangan --</option>
+                            @foreach ($lapanganList as $lap)
+                                <option value="{{ $lap->id }}" @selected((int) $u->lapangan_id === (int) $lap->id)>{{ $lap->nama }}</option>
+                            @endforeach
+                        </select>
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label" for="edit_status_{{ $u->id }}">Status Akun</label>
+                        <select id="edit_status_{{ $u->id }}" name="is_active" class="form-select" required>
+                            <option value="1" @selected($u->isActive())>Aktif</option>
+                            <option value="0" @selected(! $u->isActive())>Nonaktif</option>
+                        </select>
+                    </div>
+                    <div class="col-12">
+                        <label class="form-label" for="edit_password_{{ $u->id }}">Password baru (kosongkan jika tidak ingin mereset)</label>
+                        <input type="password" id="edit_password_{{ $u->id }}" name="password" class="form-control" minlength="8" placeholder="Minimal 8 karakter">
                     </div>
                 </div>
                 <div class="modal-footer">
                     <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Batal</button>
-                    <button type="submit" class="btn btn-success">Simpan Perubahan</button>
+                    <button type="submit" class="btn btn-primary">Simpan Perubahan</button>
                 </div>
             </form>
         </div>
     </div>
 @endforeach
 @endsection
+
+@push('skrip')
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+    document.querySelectorAll('.role-toggle-select').forEach(function (selectEl) {
+        const wrap = document.getElementById(selectEl.dataset.lapWrap);
+        if (!wrap) return;
+        const lapSelect = wrap.querySelector('select');
+
+        function syncLapanganVisibility() {
+            const isOp = selectEl.value === 'admin_1' || selectEl.value === 'admin_2';
+            wrap.classList.toggle('d-none', !isOp);
+            if (lapSelect) lapSelect.required = isOp;
+        }
+
+        selectEl.addEventListener('change', syncLapanganVisibility);
+        syncLapanganVisibility();
+    });
+});
+</script>
+@endpush

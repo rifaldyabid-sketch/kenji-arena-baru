@@ -19,9 +19,25 @@ use Illuminate\Support\Facades\Storage;
 
 class RekapanController extends Controller
 {
-    public function index(Request $request)
+    private function scopedFilters(Request $request): array
     {
         $filters = BookingRecapService::parseFilters($request);
+        $user = $request->user();
+
+        if ($user && $user->isOperationalAdmin()) {
+            $assignedId = $user->assignedLapanganId();
+            if ($request->filled('lapangan_id') && (int) $request->query('lapangan_id') !== $assignedId) {
+                abort(403, 'Anda hanya dapat mengakses laporan pendapatan lapangan yang ditugaskan.');
+            }
+            $filters['lapangan_id'] = $assignedId ?? -1;
+        }
+
+        return $filters;
+    }
+
+    public function index(Request $request)
+    {
+        $filters = $this->scopedFilters($request);
 
         // Ringkasan & keuangan dihitung dari seluruh booking pada periode + arena terpilih (tidak terpotong pagination).
         $allForPeriod = BookingRecapService::baseQuery($filters, false)->get();
@@ -36,7 +52,9 @@ class RekapanController extends Controller
 
         $chart = BookingRecapService::monthlyChartData($filters['tahun'], $filters['lapangan_id']);
         $years = BookingRecapService::availableYears($filters['tahun']);
-        $arenas = BookingRecapService::arenas();
+        $arenas = $request->user()->isOperationalAdmin()
+            ? BookingRecapService::arenas()->where('id', $request->user()->assignedLapanganId())->values()
+            : BookingRecapService::arenas();
         $periodLabel = BookingRecapService::periodLabel($filters);
 
         return view('admin.rekapan.index', [
@@ -54,7 +72,7 @@ class RekapanController extends Controller
 
     public function cetak(Request $request)
     {
-        $filters = BookingRecapService::parseFilters($request);
+        $filters = $this->scopedFilters($request);
         $allForPeriod = BookingRecapService::baseQuery($filters, false)->get();
         $summary = BookingRecapService::summarize($allForPeriod);
 
@@ -80,7 +98,7 @@ class RekapanController extends Controller
 
     public function exportExcel(Request $request)
     {
-        $filters = BookingRecapService::parseFilters($request);
+        $filters = $this->scopedFilters($request);
         $allForPeriod = BookingRecapService::baseQuery($filters, false)->get();
         $summary = BookingRecapService::summarize($allForPeriod);
 
@@ -113,7 +131,7 @@ class RekapanController extends Controller
 
     public function exportPdf(Request $request)
     {
-        $filters = BookingRecapService::parseFilters($request);
+        $filters = $this->scopedFilters($request);
         $allForPeriod = BookingRecapService::baseQuery($filters, false)->get();
         $summary = BookingRecapService::summarize($allForPeriod);
 

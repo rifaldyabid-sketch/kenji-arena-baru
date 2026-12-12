@@ -37,9 +37,10 @@ class AuthController extends Controller
                     $isEmail = filter_var($trimmed, FILTER_VALIDATE_EMAIL) !== false;
                     $digits = $this->normalizePhone($trimmed);
                     $isPhone = $digits !== '' && strlen($digits) >= 8 && strlen($digits) <= 15;
+                    $isUsername = preg_match('/^[a-zA-Z0-9._-]{3,60}$/', $trimmed) === 1;
 
-                    if (! $isEmail && ! $isPhone) {
-                        $fail('Masukkan format email atau nomor WhatsApp yang valid.');
+                    if (! $isEmail && ! $isPhone && ! $isUsername) {
+                        $fail('Masukkan format email, username, atau nomor WhatsApp yang valid.');
                     }
                 },
             ],
@@ -307,6 +308,13 @@ class AuthController extends Controller
     {
         if (filter_var($identitas, FILTER_VALIDATE_EMAIL) !== false) {
             return User::whereRaw('LOWER(email) = ?', [strtolower($identitas)])->first();
+        }
+
+        $byUsername = User::whereNotNull('username')
+            ->whereRaw('LOWER(username) = ?', [strtolower($identitas)])
+            ->first();
+        if ($byUsername) {
+            return $byUsername;
         }
 
         $targetDigits = $this->normalizePhone($identitas);
