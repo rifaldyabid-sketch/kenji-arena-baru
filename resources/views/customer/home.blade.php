@@ -24,8 +24,8 @@
         </div>
 
         <div class="row g-4 align-items-stretch">
-            {{-- Kolom Kiri: LIVE STATUS LAPANGAN HARI INI (dipertahankan penuh) --}}
-            <div class="col-lg-5 d-flex">
+            {{-- Kolom Kanan (Desktop): LIVE STATUS LAPANGAN HARI INI --}}
+            <div class="col-lg-5 order-lg-2 d-flex">
                 @if ($utama && $ringkasan)
                     <div class="card-kenji live-card w-100 d-flex flex-column justify-content-between">
                         <div>
@@ -70,8 +70,8 @@
                 @endif
             </div>
 
-            {{-- Kolom Kanan: AUTOMATIC CONTENT SLIDER (4 Kategori: Galeri, Jadwal, Fasilitas, Event) --}}
-            <div class="col-lg-7 d-flex">
+            {{-- Kolom Kiri (Desktop): AUTOMATIC CONTENT SLIDER (4 Kategori: Galeri, Jadwal, Fasilitas, Event) --}}
+            <div class="col-lg-7 order-lg-1 d-flex">
                 @if (isset($homeSlides) && $homeSlides->isNotEmpty())
                     <div id="kenji-home-slider" class="kenji-slider w-100" data-interval="5000" aria-roledescription="carousel" aria-label="Sorotan Kenji Arena">
                         <div class="kenji-slider-progress"><div class="kenji-slider-progress-fill"></div></div>
