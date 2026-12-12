@@ -260,28 +260,6 @@
 </section>
 @endif
 
-{{-- ============ PERATURAN LAPANGAN ============ --}}
-@php
-    $daftarPeraturan = array_values(array_filter(array_map('trim', preg_split('/\r\n|\r|\n/', (string) $site->get('peraturan', '')))));
-@endphp
-@if (count($daftarPeraturan) > 0)
-<section class="section" id="peraturan">
-    <div class="container">
-        <h2 class="section-title mb-4">Peraturan <span>Lapangan</span></h2>
-        <div class="row g-3">
-            @foreach ($daftarPeraturan as $idx => $aturan)
-                <div class="col-md-6">
-                    <div class="card-kenji p-3 h-100 d-flex align-items-start gap-3">
-                        <span class="badge rounded-pill text-dark fw-bold flex-shrink-0" style="background: var(--hijau); min-width: 28px;">{{ $idx + 1 }}</span>
-                        <span>{{ $aturan }}</span>
-                    </div>
-                </div>
-            @endforeach
-        </div>
-    </div>
-</section>
-@endif
-
 {{-- ============ FASILITAS ============ --}}
 <section class="section" id="fasilitas">
     <div class="container">

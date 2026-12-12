@@ -53,7 +53,7 @@
                 <li class="nav-item"><a class="nav-link {{ request()->routeIs('beranda') ? 'active' : '' }}" href="{{ route('beranda') }}">Beranda</a></li>
                 <li class="nav-item"><a class="nav-link {{ request()->routeIs('jadwal.publik') ? 'active' : '' }}" href="{{ route('jadwal.publik') }}">Jadwal Lapangan</a></li>
                 <li class="nav-item"><a class="nav-link" href="{{ route('beranda') }}#fasilitas">Fasilitas</a></li>
-                <li class="nav-item"><a class="nav-link" href="{{ route('beranda') }}#peraturan">Peraturan</a></li>
+                <li class="nav-item"><a class="nav-link {{ request()->routeIs('peraturan.*') ? 'active' : '' }}" href="{{ route('peraturan.index') }}">Peraturan</a></li>
                 <li class="nav-item"><a class="nav-link {{ request()->routeIs('event.*') ? 'active' : '' }}" href="{{ route('event.index') }}">Event</a></li>
                 <li class="nav-item"><a class="nav-link {{ request()->routeIs('galeri.*') ? 'active' : '' }}" href="{{ route('galeri.index') }}">Galeri</a></li>
                 <li class="nav-item"><a class="nav-link" href="{{ route('beranda') }}#lokasi">Lokasi</a></li>

@@ -86,6 +86,20 @@ class HomeController extends Controller
         ]);
     }
 
+    /** Halaman Peraturan Lapangan publik. */
+    public function peraturan()
+    {
+        $raw = (string) Setting::get('peraturan', '');
+        $daftarPeraturan = array_values(array_filter(array_map(
+            'trim',
+            preg_split('/\r\n|\r|\n/', $raw) ?: []
+        )));
+
+        return view('customer.peraturan', [
+            'daftarPeraturan' => $daftarPeraturan,
+        ]);
+    }
+
     /** Sajikan file media publik langsung dari storage agar tetap tampil walau symlink /storage diblokir hosting. */
     public function media(string $folder, string $filename)
     {

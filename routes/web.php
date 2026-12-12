@@ -38,6 +38,7 @@ Route::post('/status/bukti', [HomeController::class, 'uploadBukti'])->middleware
 
 Route::get('/event', [CustomerEventController::class, 'index'])->name('event.index');
 Route::get('/galeri', [HomeController::class, 'galeri'])->name('galeri.index');
+Route::get('/peraturan', [HomeController::class, 'peraturan'])->name('peraturan.index');
 Route::get('/media/{folder}/{filename}', [HomeController::class, 'media'])
     ->where('folder', 'lapangan|galeri|qris|background|event|events|slider')
     ->where('filename', '[A-Za-z0-9._-]+')
