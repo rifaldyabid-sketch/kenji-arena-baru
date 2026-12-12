@@ -11,6 +11,7 @@
     <link href="{{ asset('css/kenji.css') }}?v={{ filemtime(public_path('css/kenji.css')) }}" rel="stylesheet">
 </head>
 <body>
+@yield('bg3d')
 
 <div class="promo-bar">
     <div class="container d-flex flex-wrap justify-content-end align-items-center gap-2">

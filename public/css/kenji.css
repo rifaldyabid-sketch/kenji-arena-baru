@@ -1999,3 +1999,40 @@ input[type="date"] {
         font-size: .82rem;
     }
 }
+
+/* ==================== 3D SCROLL BACKGROUND (K3NJI LOGO PALETTE) ==================== */
+#kenji-3d-canvas {
+    position: fixed;
+    inset: 0;
+    width: 100vw;
+    height: 100vh;
+    z-index: 0;
+    pointer-events: none;
+    display: block;
+}
+body.has-3d-bg {
+    background: #04070f !important;
+}
+body.has-3d-bg .promo-bar,
+body.has-3d-bg .site-nav,
+body.has-3d-bg main,
+body.has-3d-bg .site-footer {
+    position: relative;
+    z-index: 2;
+}
+body.has-3d-bg .hero.hero-photo {
+    background: radial-gradient(circle at 20% 20%, rgba(20, 102, 214, .22), transparent 55%),
+                linear-gradient(180deg, rgba(4, 7, 15, .58) 0%, rgba(4, 7, 15, .42) 60%, rgba(4, 7, 15, .62) 100%) !important;
+}
+body.has-3d-bg .section {
+    background: rgba(4, 8, 18, .48) !important;
+}
+body.has-3d-bg .card-kenji {
+    background: rgba(7, 15, 32, .80) !important;
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+    border-color: rgba(20, 102, 214, .34);
+}
+body.has-3d-bg .site-footer {
+    background: rgba(4, 7, 15, .88) !important;
+}
