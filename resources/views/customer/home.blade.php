@@ -298,39 +298,107 @@
         $site->get('telepon'),
         'Halo Admin '.$site->get('nama_brand', 'Kenji Arena').', saya ingin bertanya mengenai booking lapangan.'
     );
+    $lokasiItems = $lapangan
+        ->filter(fn ($l) => trim((string) $l->alamat) !== '')
+        ->map(fn ($l) => [
+            'nama' => $l->nama,
+            'alamat' => trim((string) $l->alamat),
+        ])
+        ->values();
+
+    if ($lokasiItems->isEmpty()) {
+        $alamatDefault = trim((string) $site->get('alamat', 'Kenji Arena, Bengkalis, Riau'));
+        $lokasiItems = collect([[
+            'nama' => $site->get('nama_brand', 'Kenji Arena'),
+            'alamat' => $alamatDefault,
+        ]]);
+    }
+
+    $lokasiAwal = $lokasiItems->first();
+    $mapsQueryAwal = rawurlencode($lokasiAwal['nama'].', '.$lokasiAwal['alamat']);
+    $mapsEmbedAwal = 'https://maps.google.com/maps?q='.$mapsQueryAwal.'&t=&z=16&ie=UTF8&iwloc=&output=embed';
+    $mapsOpenAwal = 'https://www.google.com/maps/search/?api=1&query='.$mapsQueryAwal;
 @endphp
 <section class="section" id="lokasi">
     <div class="container">
-        <h2 class="section-title mb-4">Lokasi <span>&amp; Kontak</span></h2>
-        <div class="row g-4">
-            <div class="col-md-6">
-                <div class="card-kenji p-4 h-100">
-                    <div class="small text-secondary mb-1">Alamat</div>
-                    <div class="fw-semibold mb-4">{{ $site->get('alamat') }}</div>
-                    <div class="small text-secondary mb-1">Telepon / WhatsApp</div>
-                    <div class="fw-semibold mb-4">
+        <div class="row g-4 align-items-center">
+            {{-- Kolom Kiri: Info Kunjungan, Alamat & Tombol Buka Google Maps (tanpa Jam Buka) --}}
+            <div class="col-lg-5">
+                <div class="small text-uppercase fw-semibold mb-1" style="color: #60a5fa; letter-spacing: .08em;">Kunjungan</div>
+                <h2 class="section-title mb-3">Lokasi <span>Kenji Arena</span></h2>
+
+                @if ($lokasiItems->count() > 1)
+                    <div class="d-flex flex-wrap gap-2 mb-3" id="lokasi-tabs">
+                        @foreach ($lokasiItems as $idx => $lok)
+                            @php
+                                $qItem = rawurlencode($lok['nama'].', '.$lok['alamat']);
+                            @endphp
+                            <button type="button"
+                                    class="btn btn-sm {{ $idx === 0 ? 'btn-primary' : 'btn-outline-light' }} rounded-pill px-3 fw-semibold btn-pilih-lokasi"
+                                    data-nama="{{ $lok['nama'] }}"
+                                    data-alamat="{{ $lok['alamat'] }}"
+                                    data-embed="https://maps.google.com/maps?q={{ $qItem }}&t=&z=16&ie=UTF8&iwloc=&output=embed"
+                                    data-open="https://www.google.com/maps/search/?api=1&query={{ $qItem }}">
+                                {{ $lok['nama'] }}
+                            </button>
+                        @endforeach
+                    </div>
+                @endif
+
+                <div class="fw-semibold text-white mb-1" id="lokasi-nama-aktif">{{ $lokasiAwal['nama'] }}</div>
+                <p class="text-secondary mb-4" id="lokasi-alamat-aktif" style="line-height: 1.65;">
+                    {{ $lokasiAwal['alamat'] }}
+                </p>
+
+                @if ($site->get('telepon'))
+                    <div class="border-top border-secondary border-opacity-25 pt-3 mb-4 d-flex justify-content-between align-items-center gap-2 small">
+                        <span class="text-secondary">WhatsApp Admin</span>
                         @if ($waLokasiUrl)
-                            <a href="{{ $waLokasiUrl }}" target="_blank" rel="noopener noreferrer" class="text-decoration-none text-success">
+                            <a href="{{ $waLokasiUrl }}" target="_blank" rel="noopener noreferrer" class="fw-semibold text-success text-decoration-none">
                                 {{ $site->get('telepon') }}
                             </a>
                         @else
-                            {{ $site->get('telepon') }}
+                            <span class="fw-semibold">{{ $site->get('telepon') }}</span>
                         @endif
                     </div>
-                    <div class="small text-secondary mb-1">Jam operasional</div>
-                    <div class="fw-semibold">Setiap hari {{ sprintf('%02d:00', $site->get('jam_buka', 8)) }} – {{ sprintf('%02d:00', $site->get('jam_tutup', 24)) }}</div>
+                @endif
+
+                <div class="d-flex flex-wrap gap-2">
+                    <a href="{{ $mapsOpenAwal }}"
+                       id="lokasi-btn-maps"
+                       target="_blank"
+                       rel="noopener noreferrer"
+                       class="btn rounded-pill px-4 py-2 fw-semibold text-white d-inline-flex align-items-center gap-2"
+                       style="background: #1d4ed8; box-shadow: 0 8px 20px rgba(29, 78, 216, .35);">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/>
+                            <circle cx="12" cy="10" r="3"/>
+                        </svg>
+                        <span>Buka Google Maps</span>
+                    </a>
+                    @if ($waLokasiUrl)
+                        <a href="{{ $waLokasiUrl }}"
+                           target="_blank"
+                           rel="noopener noreferrer"
+                           class="btn btn-outline-success rounded-pill px-4 py-2 fw-semibold">
+                            Hubungi Admin (WA)
+                        </a>
+                    @endif
                 </div>
             </div>
-            <div class="col-md-6">
-                <div class="card-kenji p-4 h-100 d-flex flex-column justify-content-center text-center">
-                    <p class="text-secondary mb-3">Butuh bantuan atau informasi seputar jadwal lapangan? Hubungi admin langsung via WhatsApp.</p>
-                    @if ($waLokasiUrl)
-                        <div class="d-flex flex-wrap justify-content-center gap-2">
-                            <a href="{{ $waLokasiUrl }}" target="_blank" rel="noopener noreferrer" class="btn btn-success px-4 py-2 fw-semibold">
-                                Hubungi Admin (WhatsApp)
-                            </a>
-                        </div>
-                    @endif
+
+            {{-- Kolom Kanan: Peta Google Maps Interaktif --}}
+            <div class="col-lg-7">
+                <div class="rounded-4 overflow-hidden border border-primary border-opacity-25 shadow-lg" style="background: #0b1f3a;">
+                    <iframe id="lokasi-maps-iframe"
+                            src="{{ $mapsEmbedAwal }}"
+                            title="Peta Lokasi {{ $lokasiAwal['nama'] }}"
+                            width="100%"
+                            height="380"
+                            style="border:0; display:block;"
+                            allowfullscreen
+                            loading="lazy"
+                            referrerpolicy="no-referrer-when-downgrade"></iframe>
                 </div>
             </div>
         </div>
@@ -341,4 +409,29 @@
 
 @push('skrip')
 <script src="{{ asset('js/home-slider.js') }}?v={{ filemtime(public_path('js/home-slider.js')) }}"></script>
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+    const buttons = document.querySelectorAll('.btn-pilih-lokasi');
+    const namaEl = document.getElementById('lokasi-nama-aktif');
+    const alamatEl = document.getElementById('lokasi-alamat-aktif');
+    const iframeEl = document.getElementById('lokasi-maps-iframe');
+    const btnMaps = document.getElementById('lokasi-btn-maps');
+
+    buttons.forEach(function (btn) {
+        btn.addEventListener('click', function () {
+            buttons.forEach(function (b) {
+                b.classList.remove('btn-primary');
+                b.classList.add('btn-outline-light');
+            });
+            btn.classList.remove('btn-outline-light');
+            btn.classList.add('btn-primary');
+
+            if (namaEl) namaEl.textContent = btn.dataset.nama || '';
+            if (alamatEl) alamatEl.textContent = btn.dataset.alamat || '';
+            if (iframeEl && btn.dataset.embed) iframeEl.src = btn.dataset.embed;
+            if (btnMaps && btn.dataset.open) btnMaps.href = btn.dataset.open;
+        });
+    });
+});
+</script>
 @endpush
