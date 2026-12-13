@@ -30,6 +30,12 @@ class RekapanController extends Controller
                 abort(403, 'Anda hanya dapat mengakses laporan pendapatan lapangan yang ditugaskan.');
             }
             $filters['lapangan_id'] = $assignedId ?? -1;
+        } elseif ($filters['lapangan_id'] === null) {
+            // Pisahkan laporan pendapatan per lapangan: default langsung ke Lapangan 1 agar data antar lapangan tidak tercampur.
+            $firstLapanganId = BookingRecapService::arenas()->first()?->id;
+            if ($firstLapanganId !== null) {
+                $filters['lapangan_id'] = (int) $firstLapanganId;
+            }
         }
 
         return $filters;
@@ -39,11 +45,11 @@ class RekapanController extends Controller
     {
         $filters = $this->scopedFilters($request);
 
-        // Ringkasan & keuangan dihitung dari seluruh booking pada periode + arena terpilih (tidak terpotong pagination).
+        // Ringkasan & keuangan dihitung dari seluruh booking pada periode + lapangan terpilih (tidak terpotong pagination).
         $allForPeriod = BookingRecapService::baseQuery($filters, false)->get();
         $summary = BookingRecapService::summarize($allForPeriod);
 
-        // Data tabel mengikuti seluruh filter (bulan, tahun, status, arena, pencarian, pengurutan).
+        // Data tabel mengikuti seluruh filter (bulan, tahun, status, lapangan, pencarian, pengurutan).
         $tableQuery = BookingRecapService::applySort(
             BookingRecapService::baseQuery($filters, true),
             $filters['urut']
@@ -57,6 +63,15 @@ class RekapanController extends Controller
             : BookingRecapService::arenas();
         $periodLabel = BookingRecapService::periodLabel($filters);
 
+        // Hitung jumlah booking per lapangan pada periode aktif untuk badge tab pemisah lapangan
+        [$awalPeriode, $akhirPeriode] = BookingRecapService::periodRange($filters);
+        $countsByLapangan = Booking::query()
+            ->whereIn('lapangan_id', $arenas->pluck('id'))
+            ->whereBetween('created_at', [$awalPeriode, $akhirPeriode])
+            ->selectRaw('lapangan_id, COUNT(*) as total')
+            ->groupBy('lapangan_id')
+            ->pluck('total', 'lapangan_id');
+
         return view('admin.rekapan.index', [
             'filters' => $filters,
             'ringkasan' => $summary['ringkasan'],
@@ -65,6 +80,7 @@ class RekapanController extends Controller
             'chart' => $chart,
             'years' => $years,
             'arenas' => $arenas,
+            'countsByLapangan' => $countsByLapangan,
             'bulanList' => BookingRecapService::BULAN_LABELS,
             'periodLabel' => $periodLabel,
         ]);

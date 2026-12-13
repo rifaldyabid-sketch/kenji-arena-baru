@@ -15,6 +15,39 @@
     ], fn ($v) => $v !== null && $v !== '');
 @endphp
 
+{{-- Tab Pemisah Laporan Pendapatan Per Lapangan --}}
+@if ($arenas->isNotEmpty())
+<div class="admin-card mb-3">
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
+        <div>
+            <div class="fw-bold small text-uppercase text-secondary">Pilih Laporan Lapangan</div>
+            <div class="small text-secondary">Laporan pendapatan setiap lapangan dipisahkan agar transaksi tidak tercampur.</div>
+        </div>
+    </div>
+    <div class="d-flex flex-wrap gap-2">
+        @foreach ($arenas as $arena)
+            @php
+                $isActiveArena = (int) $filters['lapangan_id'] === (int) $arena->id;
+                $tabParams = array_filter([
+                    'lapangan_id' => $arena->id,
+                    'bulan' => $filters['bulan'],
+                    'tahun' => $filters['tahun'],
+                    'status' => $filters['status'],
+                    'cari' => $filters['cari'],
+                    'urut' => $filters['urut'],
+                ], fn ($v) => $v !== null && $v !== '');
+                $lapCount = (int) ($countsByLapangan[$arena->id] ?? 0);
+            @endphp
+            <a href="{{ route('admin.rekapan.index', $tabParams) }}"
+               class="btn {{ $isActiveArena ? 'btn-dark text-warning border-warning' : 'btn-outline-secondary' }} d-flex align-items-center gap-2 fw-semibold">
+                <span>Laporan {{ $arena->nama }}</span>
+                <span class="badge rounded-pill {{ $isActiveArena ? 'bg-warning text-dark' : 'bg-secondary' }}">{{ $lapCount }}</span>
+            </a>
+        @endforeach
+    </div>
+</div>
+@endif
+
 {{-- Tombol Aksi Cetak & Export --}}
 <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
     <div class="small text-secondary">
@@ -24,14 +57,11 @@
                 $selectedArena = $arenas->firstWhere('id', $filters['lapangan_id']);
             @endphp
             @if ($selectedArena)
-                • Arena: <strong class="text-dark">{{ $selectedArena->nama }}</strong>
+                • Lapangan: <strong class="text-dark">{{ $selectedArena->nama }}</strong>
             @endif
         @endif
     </div>
     <div class="d-flex flex-wrap gap-2">
-        <a href="{{ route('admin.arsip.index', array_filter(['lapangan_id' => $filters['lapangan_id'], 'tahun' => $filters['tahun'], 'bulan' => $filters['bulan']])) }}" class="btn btn-sm btn-primary fw-semibold">
-            Arsip Laporan
-        </a>
         <a href="{{ route('admin.rekapan.cetak', $exportParams) }}" target="_blank" rel="noopener" class="btn btn-sm btn-outline-dark">
             Cetak Laporan
         </a>
@@ -122,6 +152,9 @@
 
 {{-- 3. Filter Rekapan --}}
 <form method="GET" action="{{ route('admin.rekapan.index') }}" class="admin-card mb-4">
+    @if ($filters['lapangan_id'])
+        <input type="hidden" name="lapangan_id" value="{{ $filters['lapangan_id'] }}">
+    @endif
     <div class="row g-3 align-items-end">
         <div class="col-sm-6 col-lg-2">
             <label for="filter-bulan" class="form-label small fw-semibold mb-1">Bulan</label>
@@ -150,20 +183,11 @@
                 <option value="ditolak" @selected($filters['status'] === 'ditolak')>Dibatalkan / Ditolak</option>
             </select>
         </div>
-        <div class="col-sm-6 col-lg-2">
-            <label for="filter-arena" class="form-label small fw-semibold mb-1">Nama Arena</label>
-            <select id="filter-arena" name="lapangan_id" class="form-select form-select-sm">
-                <option value="">Semua Arena</option>
-                @foreach ($arenas as $arena)
-                    <option value="{{ $arena->id }}" @selected($filters['lapangan_id'] === $arena->id)>{{ $arena->nama }}</option>
-                @endforeach
-            </select>
-        </div>
-        <div class="col-sm-6 col-lg-2">
+        <div class="col-sm-6 col-lg-3">
             <label for="filter-cari" class="form-label small fw-semibold mb-1">Pencarian</label>
             <input id="filter-cari" type="text" name="cari" value="{{ $filters['cari'] }}" class="form-control form-control-sm" placeholder="Kode / nama / HP">
         </div>
-        <div class="col-sm-6 col-lg-2">
+        <div class="col-sm-6 col-lg-3">
             <label for="filter-urut" class="form-label small fw-semibold mb-1">Urutkan</label>
             <select id="filter-urut" name="urut" class="form-select form-select-sm">
                 <option value="terbaru" @selected($filters['urut'] === 'terbaru')>Tgl Booking Terbaru</option>
@@ -176,7 +200,7 @@
         </div>
         <div class="col-12 d-flex flex-wrap gap-2 pt-1">
             <button type="submit" class="btn btn-sm btn-primary px-3">Tampilkan Data</button>
-            <a href="{{ route('admin.rekapan.index') }}" class="btn btn-sm btn-outline-secondary px-3">Reset Filter</a>
+            <a href="{{ route('admin.rekapan.index', $filters['lapangan_id'] ? ['lapangan_id' => $filters['lapangan_id']] : []) }}" class="btn btn-sm btn-outline-secondary px-3">Reset Filter</a>
         </div>
     </div>
 </form>
