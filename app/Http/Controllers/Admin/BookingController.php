@@ -23,14 +23,19 @@ class BookingController extends Controller
     {
         $request->validate([
             'tab' => 'nullable|in:pemesanan,pembayaran',
-            'status' => 'nullable|in:menunggu,dikonfirmasi,ditolak,selesai,diverifikasi',
-            'status_bayar' => 'nullable|in:menunggu,diverifikasi,ditolak',
+            'status' => 'nullable|in:menunggu,dikonfirmasi,ditolak,selesai,diverifikasi,expired',
+            'status_bayar' => 'nullable|in:menunggu,diverifikasi,ditolak,expired',
             'tanggal' => 'nullable|date',
             'lapangan_id' => 'nullable|integer|exists:lapangan,id',
         ]);
 
         $user = $request->user();
         $assignedLapId = $user?->assignedLapanganId();
+
+        \App\Services\BookingService::expirePendingBookings(
+            $user && $user->isOperationalAdmin() ? $assignedLapId : null,
+            false
+        );
 
         // Isolasi backend ketat: Admin 1 & Admin 2 hanya boleh mengakses lapangan yang ditugaskan.
         if ($user && $user->isOperationalAdmin()) {
@@ -80,6 +85,8 @@ class BookingController extends Controller
             });
         } elseif ($statusFilter === 'selesai') {
             $bookingQuery->where('status', 'selesai');
+        } elseif ($statusFilter === 'expired') {
+            $bookingQuery->where('status', 'expired');
         }
 
         if ($request->filled('tanggal')) {
@@ -124,11 +131,16 @@ class BookingController extends Controller
     {
         abort_unless(request()->user()->canAccessLapangan($booking->lapangan_id), 403, 'Akses ditolak untuk lapangan ini.');
 
+        $booking = \App\Services\BookingService::expireIfNeeded($booking);
+
         if ($booking->status !== 'menunggu') {
             return back()->with('error', 'Hanya booking berstatus menunggu yang bisa dikonfirmasi.');
         }
 
-        $booking->update(['status' => 'dikonfirmasi']);
+        $booking->update([
+            'status' => 'dikonfirmasi',
+            'booking_status' => 'BOOKED',
+        ]);
         \App\Services\SecurityAuditService::logAudit(
             'transaksi_konfirmasi',
             "Admin mengonfirmasi booking {$booking->kode} ({$booking->nama_pelanggan})",
@@ -149,7 +161,12 @@ class BookingController extends Controller
             return back()->with('error', 'Booking ini sudah tidak bisa ditolak.');
         }
 
-        $booking->update(['status' => 'ditolak', 'catatan_admin' => $data['catatan_admin']]);
+        $booking->update([
+            'status' => 'ditolak',
+            'booking_status' => 'DIBATALKAN',
+            'payment_status' => 'DIBATALKAN',
+            'catatan_admin' => $data['catatan_admin'],
+        ]);
 
         return back()->with('sukses', "Booking {$booking->kode} ditolak.");
     }
@@ -167,6 +184,8 @@ class BookingController extends Controller
 
         $booking->update([
             'status' => 'ditolak',
+            'booking_status' => 'DIBATALKAN',
+            'payment_status' => 'DIBATALKAN',
             'catatan_admin' => $catatan,
         ]);
 
@@ -209,7 +228,10 @@ class BookingController extends Controller
             return back()->with('error', 'Hanya booking yang sudah dikonfirmasi bisa ditandai selesai.');
         }
 
-        $booking->update(['status' => 'selesai']);
+        $booking->update([
+            'status' => 'selesai',
+            'booking_status' => 'SELESAI',
+        ]);
 
         return back()->with('sukses', "Booking {$booking->kode} ditandai selesai.");
     }

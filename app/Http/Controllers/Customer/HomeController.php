@@ -188,12 +188,15 @@ class HomeController extends Controller
                 'jam_selesai' => $selesai,
                 'total' => $totalServer,
                 'status' => 'menunggu',
+                'expires_at' => now()->addMinutes(Booking::HOLD_MINUTES),
+                'booking_status' => 'MENUNGGU',
+                'payment_status' => 'BELUM BAYAR',
             ]);
         });
 
         return redirect()
             ->route('status', ['kode' => $booking->kode, 'no_hp' => $booking->no_hp])
-            ->with('sukses', 'Pengajuan booking tersimpan. Kirim bukti DP atau pelunasan di bawah ini.');
+            ->with('sukses', 'Pengajuan booking sementara tersimpan. Selesaikan pembayaran dalam 10 menit sebelum jadwal dilepas otomatis.');
     }
 
     /** Cek status booking dengan kode booking dan nomor HP. */
@@ -218,7 +221,23 @@ class HomeController extends Controller
                 ->where('no_hp', trim($data['no_hp']))
                 ->first();
 
+            if ($booking) {
+                $booking = BookingService::expireIfNeeded($booking);
+                $booking->load(['lapangan', 'pembayaran.riwayatStatus.pengubah']);
+            }
+
             $gagal = $booking === null;
+        }
+
+        if ($request->wantsJson()) {
+            return response()->json([
+                'found' => $booking !== null,
+                'status' => $booking?->status,
+                'booking_status' => $booking?->booking_status,
+                'payment_status' => $booking?->payment_status,
+                'expired' => $booking?->status === 'expired',
+                'remaining_seconds' => $booking ? $booking->remainingSeconds() : 0,
+            ]);
         }
 
         $paymentChannels = PaymentConfig::channels($booking?->lapangan_id);
@@ -280,6 +299,15 @@ class HomeController extends Controller
             $buktiHash = hash_file('sha256', $realPath) ?: null;
         }
 
+        // Cek & terapkan auto-expired terlebih dahulu sebelum membuka transaksi pembayaran.
+        $preCheck = Booking::where('kode', strtoupper(trim($data['kode'])))
+            ->where('no_hp', trim($data['no_hp']))
+            ->first();
+
+        if ($preCheck) {
+            BookingService::expireIfNeeded($preCheck);
+        }
+
         $booking = DB::transaction(function () use ($request, $data, $kanal, $uploadedFile, $buktiHash) {
             // Kunci baris booking selama transaksi agar tidak terjadi pembayaran ganda secara bersamaan.
             $booking = Booking::where('kode', strtoupper(trim($data['kode'])))
@@ -287,15 +315,17 @@ class HomeController extends Controller
                 ->lockForUpdate()
                 ->firstOrFail();
 
-            if (! PaymentConfig::isChannelAvailable($data['metode'], $kanal, $booking->lapangan_id)) {
+            if (in_array($booking->status, ['ditolak', 'dibatalkan', 'selesai', 'expired'], true) || $booking->isExpired()) {
                 throw ValidationException::withMessages([
-                    'metode' => 'Metode atau kanal pembayaran yang dipilih belum tersedia untuk lapangan ini. Silakan pilih metode lain yang sudah aktif.',
+                    'bukti' => $booking->status === 'expired' || $booking->isExpired()
+                        ? 'Maaf, waktu pembayaran Anda (10 menit) telah habis dan booking sudah dibatalkan otomatis. Silakan lakukan booking ulang.'
+                        : 'Booking ini sudah tidak aktif.',
                 ]);
             }
 
-            if (in_array($booking->status, ['ditolak', 'selesai'], true)) {
+            if (! PaymentConfig::isChannelAvailable($data['metode'], $kanal, $booking->lapangan_id)) {
                 throw ValidationException::withMessages([
-                    'bukti' => 'Booking ini sudah tidak aktif.',
+                    'metode' => 'Metode atau kanal pembayaran yang dipilih belum tersedia untuk lapangan ini. Silakan pilih metode lain yang sudah aktif.',
                 ]);
             }
 
@@ -361,9 +391,12 @@ class HomeController extends Controller
                 $request->ip()
             );
 
-            if ($booking->status === 'menunggu') {
-                $booking->update(['status' => 'dikonfirmasi']);
-            }
+            $pembayaranStatusBaru = $jenisTervalidasi === 'lunas' ? 'LUNAS' : 'DP';
+            $booking->update([
+                'status' => in_array($booking->status, ['menunggu', 'dikonfirmasi'], true) ? 'dikonfirmasi' : $booking->status,
+                'booking_status' => 'BOOKED',
+                'payment_status' => $pembayaranStatusBaru,
+            ]);
 
             return $booking;
         });

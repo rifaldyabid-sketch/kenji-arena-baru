@@ -6,14 +6,53 @@ use Illuminate\Database\Eloquent\Model;
 
 class Booking extends Model
 {
+    public const HOLD_MINUTES = 10;
+
     protected $table = 'bookings';
 
     protected $fillable = [
         'kode', 'lapangan_id', 'member_id', 'langganan_id', 'nama_pelanggan', 'no_hp',
-        'tanggal', 'jam_mulai', 'jam_selesai', 'total', 'status', 'catatan_admin',
+        'tanggal', 'jam_mulai', 'jam_selesai', 'total', 'status',
+        'expires_at', 'expired_at', 'booking_status', 'payment_status', 'catatan_admin',
     ];
 
-    protected $casts = ['tanggal' => 'date'];
+    protected $casts = [
+        'tanggal' => 'date',
+        'expires_at' => 'datetime',
+        'expired_at' => 'datetime',
+    ];
+
+    protected static function booted(): void
+    {
+        static::creating(function (Booking $booking) {
+            $status = (string) ($booking->status ?: 'menunggu');
+
+            if (empty($booking->booking_status)) {
+                $booking->booking_status = self::mapBookingStatusLabel($status);
+            }
+
+            if (empty($booking->payment_status)) {
+                $booking->payment_status = in_array($status, ['ditolak', 'dibatalkan', 'expired'], true)
+                    ? 'DIBATALKAN'
+                    : 'BELUM BAYAR';
+            }
+
+            if ($status === 'menunggu' && $booking->langganan_id === null && $booking->expires_at === null) {
+                $booking->expires_at = now()->addMinutes(self::HOLD_MINUTES);
+            }
+        });
+    }
+
+    public static function mapBookingStatusLabel(string $status): string
+    {
+        return match ($status) {
+            'dikonfirmasi' => 'BOOKED',
+            'selesai' => 'SELESAI',
+            'expired' => 'EXPIRED',
+            'ditolak', 'dibatalkan' => 'DIBATALKAN',
+            default => 'MENUNGGU',
+        };
+    }
 
     public function lapangan()
     {
@@ -43,6 +82,10 @@ class Booking extends Model
     /** Status pembayaran: belum bayar, DP, atau lunas (dihitung dari pembayaran yang sudah diverifikasi). */
     public function statusBayar(): string
     {
+        if (in_array($this->status, ['expired', 'ditolak', 'dibatalkan'], true) && $this->totalTerverifikasi() === 0) {
+            return 'dibatalkan';
+        }
+
         $dibayar = $this->totalTerverifikasi();
 
         if ($dibayar > 0 && $dibayar >= $this->total) {
@@ -50,5 +93,30 @@ class Booking extends Model
         }
 
         return $dibayar > 0 ? 'DP' : 'belum bayar';
+    }
+
+    public function isExpired(): bool
+    {
+        if ($this->status === 'expired') {
+            return true;
+        }
+
+        return $this->status === 'menunggu'
+            && $this->expires_at !== null
+            && $this->expires_at->lessThanOrEqualTo(now());
+    }
+
+    public function remainingSeconds(): int
+    {
+        if ($this->status !== 'menunggu' || ! $this->expires_at) {
+            return 0;
+        }
+
+        return max(0, (int) now()->diffInSeconds($this->expires_at, false));
+    }
+
+    public function hasActivePaymentProcessing(): bool
+    {
+        return $this->pembayaran()->whereIn('status', ['menunggu', 'diverifikasi'])->exists();
     }
 }

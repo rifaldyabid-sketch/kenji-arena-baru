@@ -31,6 +31,7 @@ class AdminNotificationService
         $items = [];
 
         if (Schema::hasTable('bookings')) {
+            BookingService::expirePendingBookings(null, false);
             $counts['booking'] = Booking::whereNull('langganan_id')->where('status', 'menunggu')->count();
 
             $bookings = Booking::with('lapangan:id,nama')

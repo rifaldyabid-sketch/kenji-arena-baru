@@ -36,7 +36,7 @@ class BookingRecapService
         $data = $request->validate([
             'bulan' => 'nullable|integer|min:1|max:12',
             'tahun' => 'nullable|integer|min:2020|max:2100',
-            'status' => 'nullable|in:menunggu,dikonfirmasi,selesai,ditolak',
+            'status' => 'nullable|in:menunggu,dikonfirmasi,selesai,ditolak,expired',
             'lapangan_id' => 'nullable|integer|exists:lapangan,id',
             'cari' => 'nullable|string|max:100',
             'urut' => 'nullable|in:terbaru,terlama,pemakaian_terbaru,pemakaian_terlama,total_tertinggi,total_terendah',
@@ -177,7 +177,7 @@ class BookingRecapService
 
         foreach ($bookings as $booking) {
             $status = (string) $booking->status;
-            $isCancelled = in_array($status, ['ditolak', 'dibatalkan'], true);
+            $isCancelled = in_array($status, ['ditolak', 'dibatalkan', 'expired'], true);
 
             if ($status === 'menunggu') {
                 $menunggu++;
@@ -256,7 +256,7 @@ class BookingRecapService
                 'menunggu' => $menunggu[$m]++,
                 'dikonfirmasi' => $dikonfirmasi[$m]++,
                 'selesai' => $selesai[$m]++,
-                'ditolak', 'dibatalkan' => $dibatalkan[$m]++,
+                'ditolak', 'dibatalkan', 'expired' => $dibatalkan[$m]++,
                 default => null,
             };
         }
@@ -317,6 +317,7 @@ class BookingRecapService
             'menunggu' => 'Menunggu Konfirmasi',
             'dikonfirmasi' => 'Dikonfirmasi',
             'selesai' => 'Selesai',
+            'expired' => 'Kedaluwarsa',
             'ditolak', 'dibatalkan' => 'Dibatalkan',
             default => ucfirst($status),
         };

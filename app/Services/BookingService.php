@@ -11,6 +11,9 @@ use App\Models\User;
 use App\Support\Fmt;
 use Carbon\Carbon;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 
@@ -21,6 +24,150 @@ class BookingService
 
     /** Jam sebelum angka ini dihitung sebagai "siang", sisanya "malam". */
     public const BATAS_SIANG = 17;
+
+    /** Batas waktu pembayaran sementara (menit). */
+    public const HOLD_MINUTES = Booking::HOLD_MINUTES;
+
+    /**
+     * Kedaluwarsakan seluruh booking berstatus menunggu yang melewati batas 10 menit secara idempoten.
+     * Booking yang sudah memiliki pembayaran terverifikasi atau sedang menunggu verifikasi TIDAK dilepaskan.
+     */
+    public static function expirePendingBookings(?int $lapanganId = null, bool $logActivity = true): int
+    {
+        if (! Schema::hasTable('bookings') || ! Schema::hasColumn('bookings', 'expires_at')) {
+            return 0;
+        }
+
+        $candidateIds = Booking::query()
+            ->whereNull('langganan_id')
+            ->where('status', 'menunggu')
+            ->whereNull('expired_at')
+            ->whereNotNull('expires_at')
+            ->where('expires_at', '<=', now())
+            ->when($lapanganId !== null, fn ($q) => $q->where('lapangan_id', $lapanganId))
+            ->pluck('id');
+
+        $expiredCount = 0;
+
+        foreach ($candidateIds as $id) {
+            $didExpire = DB::transaction(function () use ($id, $logActivity) {
+                $locked = Booking::whereKey($id)->lockForUpdate()->first();
+                if (! $locked) {
+                    return false;
+                }
+
+                return self::processLockedExpiry($locked, $logActivity);
+            });
+
+            if ($didExpire) {
+                $expiredCount++;
+            }
+        }
+
+        return $expiredCount;
+    }
+
+    /** Periksa dan kedaluwarsakan satu booking jika sudah melewati batas waktu 10 menit. */
+    public static function expireIfNeeded(Booking $booking, bool $logActivity = true): Booking
+    {
+        if (
+            $booking->langganan_id !== null
+            || $booking->status !== 'menunggu'
+            || $booking->expired_at !== null
+            || ! $booking->expires_at
+            || $booking->expires_at->isFuture()
+        ) {
+            return $booking;
+        }
+
+        DB::transaction(function () use ($booking, $logActivity) {
+            $locked = Booking::whereKey($booking->id)->lockForUpdate()->first();
+            if ($locked) {
+                self::processLockedExpiry($locked, $logActivity);
+            }
+        });
+
+        return $booking->fresh() ?? $booking;
+    }
+
+    /** Proses kedaluwarsa idempoten di dalam DB transaction + lockForUpdate(). */
+    public static function processLockedExpiry(Booking $locked, bool $logActivity = true): bool
+    {
+        if (
+            $locked->langganan_id !== null
+            || $locked->status !== 'menunggu'
+            || $locked->expired_at !== null
+            || ! $locked->expires_at
+            || $locked->expires_at->isFuture()
+        ) {
+            return false;
+        }
+
+        // Cek status pembayaran aktual di server sebelum melepaskan slot.
+        $terverifikasi = $locked->totalTerverifikasi();
+        if ($terverifikasi > 0) {
+            $locked->update([
+                'status' => 'dikonfirmasi',
+                'booking_status' => 'BOOKED',
+                'payment_status' => $terverifikasi >= (int) $locked->total ? 'LUNAS' : 'DP',
+            ]);
+
+            return false;
+        }
+
+        // Jangan melepaskan slot bila ada pembayaran yang sedang menunggu verifikasi admin.
+        if ($locked->pembayaran()->where('status', 'menunggu')->exists()) {
+            return false;
+        }
+
+        $now = now();
+        $locked->update([
+            'status' => 'expired',
+            'expired_at' => $now,
+            'booking_status' => 'EXPIRED',
+            'payment_status' => 'DIBATALKAN',
+            'catatan_admin' => $locked->catatan_admin ?: 'Booking dibatalkan otomatis karena melewati batas waktu pembayaran 10 menit.',
+        ]);
+
+        // Tandai baris pembayaran non-aktif (bila ada) sebagai dibatalkan & catat riwayat.
+        $unpaidPayments = $locked->pembayaran()
+            ->whereNotIn('status', ['diverifikasi', 'menunggu', 'dibatalkan'])
+            ->get();
+
+        foreach ($unpaidPayments as $p) {
+            $lama = $p->status;
+            $p->update([
+                'status' => 'dibatalkan',
+                'catatan' => $p->catatan ?: 'Dibatalkan otomatis karena booking kedaluwarsa.',
+            ]);
+            $p->catatRiwayat(
+                $lama,
+                'dibatalkan',
+                null,
+                'sistem',
+                'Pembayaran dibatalkan otomatis (booking kedaluwarsa melewati batas waktu 10 menit).'
+            );
+        }
+
+        if ($logActivity) {
+            SecurityAuditService::logAudit(
+                'booking_expired',
+                "Booking {$locked->kode} ({$locked->nama_pelanggan}) dibatalkan otomatis (EXPIRED) karena tidak dibayar dalam 10 menit.",
+                null,
+                null,
+                'expired',
+                false
+            );
+
+            Log::info('Auto-expired pending booking after 10 minute hold.', [
+                'booking_id' => $locked->id,
+                'kode' => $locked->kode,
+                'lapangan_id' => $locked->lapangan_id,
+            ]);
+        }
+
+        return true;
+    }
 
     public static function jamBuka(): int
     {
@@ -52,6 +199,7 @@ class BookingService
     public static function bentrok(int $lapanganId, string $tanggal, int $mulai, int $selesai): bool
     {
         MemberService::sinkronkanMasaAktif();
+        self::expirePendingBookings($lapanganId);
 
         $sudahDipesan = Booking::where('lapangan_id', $lapanganId)
             ->whereDate('tanggal', $tanggal)
@@ -93,6 +241,7 @@ class BookingService
     public static function gridSlot(Lapangan $lapangan, string $tanggal): array
     {
         MemberService::sinkronkanMasaAktif();
+        self::expirePendingBookings($lapangan->id);
 
         $booking = Booking::where('lapangan_id', $lapangan->id)
             ->whereDate('tanggal', $tanggal)

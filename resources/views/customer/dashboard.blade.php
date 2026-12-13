@@ -92,7 +92,11 @@
                         <td>{{ $b->lapangan->nama }}</td>
                         <td>{{ $b->tanggal->format('d M Y') }}</td>
                         <td>{{ \App\Support\Fmt::jam($b->jam_mulai) }}–{{ \App\Support\Fmt::jam($b->jam_selesai) }}</td>
-                        <td><span class="badge bg-secondary text-uppercase">{{ $b->status }}</span></td>
+                        <td>
+                            <span class="badge {{ in_array($b->status, ['dikonfirmasi', 'selesai'], true) ? 'bg-success' : (in_array($b->status, ['expired', 'ditolak', 'dibatalkan'], true) ? 'bg-danger' : 'bg-warning text-dark') }} text-uppercase">
+                                {{ $b->status === 'expired' ? 'EXPIRED' : $b->status }}
+                            </span>
+                        </td>
                         <td>
                             <a href="{{ route('status', ['kode' => $b->kode, 'no_hp' => $b->no_hp]) }}" class="btn btn-sm btn-outline-primary">Bayar / Detail</a>
                         </td>

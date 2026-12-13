@@ -8,6 +8,9 @@ Artisan::command('inspire', function () {
     $this->comment(Inspiring::quote());
 })->purpose('Display an inspiring quote');
 
+// Pengecekan otomatis booking sementara yang melewati batas waktu 10 menit setiap menit.
+Schedule::command('booking:expire-pending')->everyMinute()->withoutOverlapping();
+
 // Pengecekan otomatis masa aktif member (1 bulan) setiap jam agar jadwal yang berakhir langsung kembali tersedia.
 Schedule::command('member:sync-expiry')->hourly()->withoutOverlapping();
 

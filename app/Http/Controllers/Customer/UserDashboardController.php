@@ -16,6 +16,7 @@ class UserDashboardController extends Controller
 {
     public function index(Request $request)
     {
+        BookingService::expirePendingBookings(null, true);
         $user = $request->user();
         $lapangan = Lapangan::bisaDipesan()->orderBy('id')->get();
         $bookingSaya = BookingService::bookingsForUser($user);
@@ -32,6 +33,7 @@ class UserDashboardController extends Controller
 
     public function bookingan(Request $request)
     {
+        BookingService::expirePendingBookings(null, true);
         $bookingSaya = BookingService::bookingsForUser($request->user());
 
         return view('customer.bookingan', [

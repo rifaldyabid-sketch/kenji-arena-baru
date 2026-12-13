@@ -33,9 +33,13 @@
                             <div class="small text-secondary">{{ \App\Support\Fmt::jam($b->jam_mulai) }}–{{ \App\Support\Fmt::jam($b->jam_selesai) }}</div>
                         </td>
                         <td>{{ \App\Support\Fmt::rupiah($b->total) }}</td>
-                        <td><span class="badge bg-secondary text-uppercase">{{ $b->status }}</span></td>
                         <td>
-                            <span class="badge {{ $b->statusBayar() === 'lunas' ? 'bg-success' : ($b->statusBayar() === 'DP' ? 'bg-warning text-dark' : 'bg-light text-dark border') }} text-uppercase">
+                            <span class="badge {{ $b->status === 'dikonfirmasi' || $b->status === 'selesai' ? 'bg-success' : (in_array($b->status, ['expired', 'ditolak', 'dibatalkan'], true) ? 'bg-danger' : 'bg-warning text-dark') }} text-uppercase">
+                                {{ $b->status === 'expired' ? 'EXPIRED' : $b->status }}
+                            </span>
+                        </td>
+                        <td>
+                            <span class="badge {{ $b->statusBayar() === 'lunas' ? 'bg-success' : ($b->statusBayar() === 'DP' ? 'bg-warning text-dark' : ($b->statusBayar() === 'dibatalkan' ? 'bg-danger' : 'bg-light text-dark border')) }} text-uppercase">
                                 {{ $b->statusBayar() }}
                             </span>
                         </td>

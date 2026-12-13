@@ -1,28 +1,49 @@
 @extends('layouts.admin')
 
 @section('judul', 'Dashboard Admin')
-@section('subjudul', 'Ringkasan data nyata dari database.')
+@section('subjudul', 'Ringkasan data nyata dari database termasuk pemantauan booking 10 menit.')
 
 @section('konten')
 <div class="row g-3 mb-4">
-    <div class="col-md-6 col-xl">
-        <div class="admin-stat"><div class="small text-secondary">Total booking</div><div class="angka">{{ $stats['total_booking'] }}</div></div>
+    <div class="col-6 col-md-3">
+        <div class="admin-stat border-start border-4 border-warning">
+            <div class="small text-secondary">Booking Menunggu Pembayaran</div>
+            <div class="angka text-warning-emphasis">{{ $stats['menunggu'] }}</div>
+        </div>
     </div>
-    <div class="col-md-6 col-xl">
-        <div class="admin-stat"><div class="small text-secondary">Menunggu konfirmasi</div><div class="angka">{{ $stats['menunggu'] }}</div></div>
+    <div class="col-6 col-md-3">
+        <div class="admin-stat border-start border-4 border-success">
+            <div class="small text-secondary">Booking Berhasil</div>
+            <div class="angka text-success">{{ $stats['berhasil'] }}</div>
+        </div>
     </div>
-    <div class="col-md-6 col-xl">
+    <div class="col-6 col-md-3">
+        <div class="admin-stat border-start border-4 border-danger">
+            <div class="small text-secondary">Booking Kedaluwarsa</div>
+            <div class="angka text-danger">{{ $stats['kedaluwarsa'] }}</div>
+        </div>
+    </div>
+    <div class="col-6 col-md-3">
+        <div class="admin-stat border-start border-4 border-secondary">
+            <div class="small text-secondary">Booking Dibatalkan</div>
+            <div class="angka">{{ $stats['dibatalkan'] }}</div>
+        </div>
+    </div>
+</div>
+
+<div class="row g-3 mb-4">
+    <div class="col-md-4">
         <div class="admin-stat"><div class="small text-secondary">Bukti menunggu verifikasi</div><div class="angka">{{ $stats['pembayaran_menunggu'] }}</div></div>
     </div>
-    <div class="col-md-6 col-xl">
+    <div class="col-md-4">
         <div class="admin-stat"><div class="small text-secondary">Pembayaran masuk (terverifikasi)</div><div class="angka">{{ \App\Support\Fmt::rupiah($stats['pembayaran_masuk']) }}</div></div>
     </div>
-    <div class="col-md-6 col-xl">
+    <div class="col-md-4">
         <div class="admin-stat"><div class="small text-secondary">Total pelanggan</div><div class="angka">{{ $stats['total_pelanggan'] }}</div></div>
     </div>
 </div>
 
-<div class="admin-card">
+<div class="admin-card mb-4">
     <h2 class="h5 fw-bold mb-3">Booking terbaru</h2>
     <div class="table-responsive">
         <table class="table align-middle mb-0">
@@ -32,7 +53,7 @@
                     @php
                         $badgeStyle = match ($b->status) {
                             'dikonfirmasi', 'selesai' => 'background:#16a34a;color:#fff;',
-                            'ditolak', 'dibatalkan' => 'background:#dc2626;color:#fff;',
+                            'ditolak', 'dibatalkan', 'expired' => 'background:#dc2626;color:#fff;',
                             default => 'background:#f59e0b;color:#111827;',
                         };
                     @endphp
@@ -46,7 +67,14 @@
                         </td>
                         <td class="text-nowrap">{{ $b->tanggal->format('d M Y') }}</td>
                         <td class="text-nowrap">{{ \App\Support\Fmt::jam($b->jam_mulai) }}–{{ \App\Support\Fmt::jam($b->jam_selesai) }}</td>
-                        <td><span class="badge text-uppercase" style="{{ $badgeStyle }}">{{ $b->status }}</span></td>
+                        <td>
+                            <span class="badge text-uppercase" style="{{ $badgeStyle }}">{{ $b->status === 'expired' ? 'EXPIRED' : $b->status }}</span>
+                            @if ($b->status === 'menunggu' && $b->expires_at)
+                                <div class="small text-secondary mt-1" style="font-size: .72rem;">
+                                    Batas: {{ $b->expires_at->timezone('Asia/Jakarta')->format('H:i') }} WIB
+                                </div>
+                            @endif
+                        </td>
                         <td class="text-end text-nowrap">
                             @if ($b->status === 'menunggu')
                                 <form method="POST" action="{{ route('admin.pemesanan.konfirmasi', $b) }}" class="d-inline">
@@ -65,6 +93,52 @@
                     </tr>
                 @empty
                     <tr><td colspan="8" class="text-secondary">Belum ada booking.</td></tr>
+                @endforelse
+            </tbody>
+        </table>
+    </div>
+</div>
+
+{{-- Riwayat Booking Kedaluwarsa --}}
+<div class="admin-card">
+    <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+        <div>
+            <h2 class="h5 fw-bold mb-0">Riwayat Booking Kedaluwarsa</h2>
+            <div class="small text-secondary">Daftar pemesanan sementara yang melewati batas waktu pembayaran 10 menit (data riwayat tetap tersimpan untuk audit &amp; laporan).</div>
+        </div>
+        <span class="badge bg-danger">{{ $stats['kedaluwarsa'] }} Total Kedaluwarsa</span>
+    </div>
+    <div class="table-responsive">
+        <table class="table align-middle mb-0">
+            <thead>
+                <tr>
+                    <th>Pelanggan</th>
+                    <th>Kode Booking</th>
+                    <th>Lapangan</th>
+                    <th>Tanggal Booking</th>
+                    <th>Jam Booking</th>
+                    <th>Total Pembayaran</th>
+                    <th>Waktu Kedaluwarsa</th>
+                </tr>
+            </thead>
+            <tbody>
+                @forelse ($kedaluwarsaTerbaru as $exp)
+                    <tr>
+                        <td>
+                            <div class="fw-semibold">{{ $exp->nama_pelanggan }}</div>
+                            <div class="small text-secondary">{{ $exp->no_hp }}</div>
+                        </td>
+                        <td class="fw-semibold text-danger">{{ $exp->kode }}</td>
+                        <td>{{ $exp->lapangan?->nama ?? '-' }}</td>
+                        <td class="text-nowrap">{{ $exp->tanggal->format('d M Y') }}</td>
+                        <td class="text-nowrap">{{ \App\Support\Fmt::jam($exp->jam_mulai) }}–{{ \App\Support\Fmt::jam($exp->jam_selesai) }}</td>
+                        <td class="fw-semibold">{{ \App\Support\Fmt::rupiah($exp->total) }}</td>
+                        <td class="text-nowrap small">
+                            {{ $exp->expired_at ? $exp->expired_at->timezone('Asia/Jakarta')->format('d M Y, H:i:s').' WIB' : ($exp->updated_at?->timezone('Asia/Jakarta')->format('d M Y, H:i').' WIB') }}
+                        </td>
+                    </tr>
+                @empty
+                    <tr><td colspan="7" class="text-secondary text-center py-3">Belum ada riwayat booking kedaluwarsa.</td></tr>
                 @endforelse
             </tbody>
         </table>

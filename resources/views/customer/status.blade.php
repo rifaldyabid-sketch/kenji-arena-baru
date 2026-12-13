@@ -44,16 +44,19 @@
                 @php
                     $bookingBadgeStyle = match ($booking->status) {
                         'dikonfirmasi', 'selesai' => 'background:#16a34a;color:#fff;',
-                        'ditolak' => 'background:#dc2626;color:#fff;',
+                        'ditolak', 'dibatalkan', 'expired' => 'background:#dc2626;color:#fff;',
                         default => 'background:#f59e0b;color:#111827;',
                     };
                     $bookingStatusLabel = match ($booking->status) {
                         'dikonfirmasi' => 'Booked • Dikonfirmasi',
                         'selesai' => 'Booked • Selesai',
-                        default => $booking->status,
+                        'expired' => 'EXPIRED / KEDALUWARSA',
+                        'ditolak', 'dibatalkan' => 'DIBATALKAN',
+                        default => 'MENUNGGU PEMBAYARAN',
                     };
+                    $bayarStatusText = $booking->status === 'expired' ? 'DIBATALKAN' : $booking->statusBayar();
                 @endphp
-                <span class="badge fs-6 text-uppercase" style="{{ $bookingBadgeStyle }}">{{ $bookingStatusLabel }}</span>
+                <span class="badge fs-6 text-uppercase" id="booking-status-badge" style="{{ $bookingBadgeStyle }}">{{ $bookingStatusLabel }}</span>
             </div>
 
             <div class="row g-3">
@@ -64,12 +67,67 @@
                 <div class="col-sm-3"><div class="small text-secondary">Total</div><div class="fw-semibold">{{ \App\Support\Fmt::rupiah($booking->total) }}</div></div>
                 <div class="col-sm-3"><div class="small text-secondary">Sudah dibayar</div><div class="fw-semibold">{{ \App\Support\Fmt::rupiah($terverifikasi) }}</div></div>
                 <div class="col-sm-3"><div class="small text-secondary">Sisa tagihan</div><div class="fw-semibold text-primary">{{ \App\Support\Fmt::rupiah($sisaBayar) }}</div></div>
-                <div class="col-sm-3"><div class="small text-secondary">Status pembayaran</div><div class="fw-semibold text-uppercase">{{ $booking->statusBayar() }}</div></div>
+                <div class="col-sm-3"><div class="small text-secondary">Status pembayaran</div><div class="fw-semibold text-uppercase" id="payment-status-label">{{ $bayarStatusText }}</div></div>
             </div>
 
             @if ($booking->catatan_admin)
                 <div class="alert alert-warning mt-3 mb-0">Catatan admin: {{ $booking->catatan_admin }}</div>
             @endif
+        </div>
+
+        {{-- Countdown 10 Menit untuk Booking Sementara --}}
+        @if ($booking->status === 'menunggu' && $booking->expires_at && ! $booking->isExpired())
+            @php
+                $sisaDetikAwal = $booking->remainingSeconds();
+                $menitAwal = intdiv($sisaDetikAwal, 60);
+                $detikAwal = $sisaDetikAwal % 60;
+            @endphp
+            <div class="admin-card mb-4 border-2 border-warning"
+                 id="booking-countdown-card"
+                 data-expires-at="{{ $booking->expires_at->toIso8601String() }}"
+                 data-server-now="{{ now()->toIso8601String() }}"
+                 data-sync-url="{{ route('status', ['kode' => $booking->kode, 'no_hp' => $booking->no_hp]) }}"
+                 style="background: linear-gradient(135deg, #fffbeb 0%, #fef3c7 100%);">
+                <div class="d-flex justify-content-between align-items-center flex-wrap gap-3">
+                    <div>
+                        <div class="small fw-bold text-uppercase text-warning-emphasis" style="letter-spacing:.08em;">SISA WAKTU PEMBAYARAN</div>
+                        <p class="mb-0 small text-dark mt-1" style="max-width: 600px;">
+                            Silakan selesaikan pembayaran dalam waktu 10 menit. Jika waktu habis, pemesanan akan dibatalkan secara otomatis dan jadwal kembali tersedia.
+                        </p>
+                    </div>
+                    <div class="text-center px-4 py-2 rounded-3 bg-dark text-warning shadow-sm" style="min-width: 145px;">
+                        <div class="small text-light opacity-75" style="font-size: .7rem; letter-spacing:.08em;">BATAS WAKTU</div>
+                        <div id="booking-countdown-timer" class="fs-2 fw-bold font-monospace lh-1 mt-1">
+                            {{ sprintf('%02d:%02d', $menitAwal, $detikAwal) }}
+                        </div>
+                    </div>
+                </div>
+                <div id="booking-countdown-warning" class="alert alert-danger py-2 px-3 mt-3 mb-0 small fw-semibold {{ $sisaDetikAwal <= 120 ? '' : 'd-none' }}">
+                    Perhatian! Sisa waktu pembayaran tinggal kurang dari 2 menit. Segera kirim bukti pembayaran sebelum slot jadwal dilepas otomatis.
+                </div>
+            </div>
+        @endif
+
+        {{-- Notifikasi Saat Booking Kedaluwarsa --}}
+        <div class="admin-card mb-4 border-danger {{ $booking->status === 'expired' ? '' : 'd-none' }}" id="booking-expired-card" style="background: #fef2f2;">
+            <div class="d-flex justify-content-between align-items-center flex-wrap gap-3">
+                <div>
+                    <span class="badge bg-danger text-uppercase mb-2">BOOKING KEDALUWARSA (EXPIRED)</span>
+                    <p class="mb-1 fw-semibold text-danger-emphasis">
+                        Maaf, waktu pembayaran Anda telah habis. Booking otomatis dibatalkan dan jadwal lapangan sekarang tersedia kembali. Silakan lakukan pemesanan ulang.
+                    </p>
+                    @if ($booking->expired_at)
+                        <div class="small text-secondary">
+                            Kedaluwarsa pada: {{ $booking->expired_at->timezone('Asia/Jakarta')->format('d M Y, H:i:s') }} WIB
+                        </div>
+                    @endif
+                </div>
+                <div>
+                    <a href="{{ route('jadwal', ['lapangan_id' => $booking->lapangan_id]) }}#form-booking" class="btn btn-primary fw-semibold px-4">
+                        Booking Ulang
+                    </a>
+                </div>
+            </div>
         </div>
 
         @if ($booking->pembayaran->count())
@@ -198,6 +256,74 @@ document.addEventListener('DOMContentLoaded', function () {
         tunaiSubmitLabel: 'Konfirmasi Bayar di Kasir',
         nonTunaiSubmitLabel: 'Kirim Bukti Pembayaran'
     });
+
+    const countdownCard = document.getElementById('booking-countdown-card');
+    if (countdownCard) {
+        const timerEl = document.getElementById('booking-countdown-timer');
+        const warningEl = document.getElementById('booking-countdown-warning');
+        const expiredCard = document.getElementById('booking-expired-card');
+        const formBayar = document.getElementById('form-pembayaran');
+        const badgeEl = document.getElementById('booking-status-badge');
+        const payLabelEl = document.getElementById('payment-status-label');
+
+        const expiresMs = Date.parse(countdownCard.dataset.expiresAt || '');
+        const serverNowMs = Date.parse(countdownCard.dataset.serverNow || '');
+        const clientNowMs = Date.now();
+        const clockOffsetMs = Number.isFinite(serverNowMs) ? (serverNowMs - clientNowMs) : 0;
+        const syncUrl = countdownCard.dataset.syncUrl || '';
+        let syncedExpiry = false;
+
+        function renderCountdown() {
+            if (!Number.isFinite(expiresMs)) return;
+            const nowCorrected = Date.now() + clockOffsetMs;
+            const remainingSec = Math.max(0, Math.floor((expiresMs - nowCorrected) / 1000));
+            const mm = String(Math.floor(remainingSec / 60)).padStart(2, '0');
+            const ss = String(remainingSec % 60).padStart(2, '0');
+
+            if (timerEl) {
+                timerEl.textContent = mm + ':' + ss;
+            }
+
+            if (warningEl && remainingSec <= 120 && remainingSec > 0) {
+                warningEl.classList.remove('d-none');
+                countdownCard.classList.remove('border-warning');
+                countdownCard.classList.add('border-danger');
+            }
+
+            if (remainingSec <= 0 && !syncedExpiry) {
+                syncedExpiry = true;
+                window.clearInterval(intervalId);
+
+                if (syncUrl) {
+                    fetch(syncUrl, { headers: { 'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest' } })
+                        .then(function (r) { return r.json(); })
+                        .then(function (res) {
+                            if (res && res.expired) {
+                                countdownCard.classList.add('d-none');
+                                if (expiredCard) expiredCard.classList.remove('d-none');
+                                if (formBayar) formBayar.classList.add('d-none');
+                                if (badgeEl) {
+                                    badgeEl.textContent = 'EXPIRED / KEDALUWARSA';
+                                    badgeEl.style.background = '#dc2626';
+                                    badgeEl.style.color = '#fff';
+                                }
+                                if (payLabelEl) payLabelEl.textContent = 'DIBATALKAN';
+                            } else {
+                                window.location.reload();
+                            }
+                        })
+                        .catch(function () {
+                            window.location.reload();
+                        });
+                } else {
+                    window.location.reload();
+                }
+            }
+        }
+
+        renderCountdown();
+        const intervalId = window.setInterval(renderCountdown, 1000);
+    }
 });
 </script>
 @endpush

@@ -100,7 +100,7 @@
         <label class="form-label" for="status_bayar">Status</label>
         <select id="status_bayar" name="status_bayar" class="form-select">
             <option value="">Semua</option>
-            @foreach (['menunggu' => 'Menunggu', 'dikonfirmasi' => 'Dikonfirmasi', 'selesai' => 'Selesai', 'ditolak' => 'Ditolak'] as $s => $labelStatus)
+            @foreach (['menunggu' => 'Menunggu', 'dikonfirmasi' => 'Dikonfirmasi', 'selesai' => 'Selesai', 'expired' => 'Kedaluwarsa (Expired)', 'ditolak' => 'Ditolak / Dibatalkan'] as $s => $labelStatus)
                 <option value="{{ $s }}" @selected($paymentStatus === $s || ($s === 'dikonfirmasi' && $paymentStatus === 'diverifikasi'))>{{ $labelStatus }}</option>
             @endforeach
         </select>
@@ -133,11 +133,11 @@
                     @php
                         $p = $booking->pembayaran->sortByDesc('id')->first();
                         $isConfirmed = $p ? ($p->status === 'diverifikasi') : in_array($booking->status, ['dikonfirmasi', 'selesai'], true);
-                        $isRejected = $p ? ($p->status === 'ditolak') : in_array($booking->status, ['ditolak', 'dibatalkan'], true);
+                        $isRejected = $p ? in_array($p->status, ['ditolak', 'dibatalkan'], true) : in_array($booking->status, ['ditolak', 'dibatalkan', 'expired'], true);
                         $isWaiting = ! $isConfirmed && ! $isRejected;
                         $badgeBooking = match ($booking->status) {
                             'dikonfirmasi', 'selesai' => 'background:#16a34a;color:#fff;',
-                            'ditolak', 'dibatalkan' => 'background:#dc2626;color:#fff;',
+                            'ditolak', 'dibatalkan', 'expired' => 'background:#dc2626;color:#fff;',
                             default => 'background:#f59e0b;color:#111827;',
                         };
                     @endphp
@@ -331,6 +331,10 @@
                                 @elseif ($booking->status === 'selesai')
                                     <div class="rounded-2 py-2 px-3 text-center fw-bold small" style="background:#dcfce7;color:#166534;border:1px solid #86efac;">
                                         &check; Pemakaian Selesai
+                                    </div>
+                                @elseif ($booking->status === 'expired')
+                                    <div class="rounded-2 py-2 px-3 text-center fw-bold small bg-danger-subtle text-danger border border-danger-subtle">
+                                        Booking Kedaluwarsa (10 Menit)
                                     </div>
                                 @else
                                     <div class="rounded-2 py-2 px-3 text-center fw-bold small bg-danger-subtle text-danger border border-danger-subtle">

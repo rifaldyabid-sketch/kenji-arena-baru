@@ -188,8 +188,12 @@ class PembayaranController extends Controller
                                 'updated_at' => now(),
                             ]);
                     }
-                } elseif ($pembayaran->booking->status === 'menunggu') {
-                    $pembayaran->booking->update(['status' => 'dikonfirmasi']);
+                } elseif (in_array($pembayaran->booking->status, ['menunggu', 'dikonfirmasi'], true)) {
+                    $pembayaran->booking->update([
+                        'status' => 'dikonfirmasi',
+                        'booking_status' => 'BOOKED',
+                        'payment_status' => $jenisFinal === 'lunas' ? 'LUNAS' : 'DP',
+                    ]);
                 }
             }
         });

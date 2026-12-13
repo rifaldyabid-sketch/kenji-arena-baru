@@ -74,6 +74,7 @@ class Pembayaran extends Model
         return match ($this->status) {
             'diverifikasi' => 'Dikonfirmasi',
             'ditolak' => 'Ditolak',
+            'dibatalkan' => 'Dibatalkan',
             default => 'Menunggu',
         };
     }
@@ -82,7 +83,7 @@ class Pembayaran extends Model
     {
         return match ($this->status) {
             'diverifikasi' => 'background:#16a34a;color:#fff;',
-            'ditolak' => 'background:#dc2626;color:#fff;',
+            'ditolak', 'dibatalkan' => 'background:#dc2626;color:#fff;',
             default => 'background:#f59e0b;color:#111827;',
         };
     }
