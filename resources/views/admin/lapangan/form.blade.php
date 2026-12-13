@@ -19,10 +19,6 @@
                 <label class="form-label" for="alamat">Alamat lapangan</label>
                 <input type="text" id="alamat" name="alamat" class="form-control" value="{{ old('alamat', $lapangan->alamat) }}" maxlength="255" placeholder="Contoh: Jl. Sudirman No. 12, Bengkalis">
             </div>
-            <div class="col-12">
-                <label class="form-label" for="fasilitas">Fasilitas (pisahkan dengan koma)</label>
-                <input type="text" id="fasilitas" name="fasilitas" class="form-control" value="{{ old('fasilitas', $lapangan->fasilitas) }}" maxlength="500">
-            </div>
             <div class="col-md-6">
                 <label class="form-label" for="tarif_per_jam">Tarif per jam (Rp)</label>
                 <input type="number" id="tarif_per_jam" name="tarif_per_jam" class="form-control" min="0" value="{{ old('tarif_per_jam', $lapangan->tarif_per_jam) }}" required>

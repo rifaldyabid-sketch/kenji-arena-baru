@@ -33,7 +33,9 @@
                                 <div>
                                     <div class="live-label"><span class="live-dot"></span>LIVE STATUS LAPANGAN HARI INI</div>
                                     <div class="fw-bold mt-2">{{ $utama->nama }}</div>
-                                    <div class="small text-secondary">{{ \Illuminate\Support\Str::limit($utama->fasilitas, 95) }}</div>
+                                    @if ($utama->alamat)
+                                        <div class="small text-secondary">{{ \Illuminate\Support\Str::limit($utama->alamat, 95) }}</div>
+                                    @endif
                                 </div>
                                 <div class="text-end small text-secondary flex-shrink-0">
                                     <div>{{ \Carbon\Carbon::parse($hariIni)->translatedFormat('l, d F Y') }}</div>
@@ -201,13 +203,8 @@
                                 <span class="badge bg-success-subtle text-success">{{ $l->status === 'aktif' ? 'Aktif' : 'Nonaktif' }}</span>
                             </div>
                             @if ($l->alamat)
-                                <div class="small text-secondary mb-2">{{ $l->alamat }}</div>
+                                <div class="small text-secondary mb-3">{{ $l->alamat }}</div>
                             @endif
-                            <div class="mb-3">
-                                @foreach ($l->daftarFasilitas() as $f)
-                                    <span class="tag">{{ $f }}</span>
-                                @endforeach
-                            </div>
                             <div class="d-flex justify-content-between align-items-center">
                                 <span class="fw-bold" style="color: var(--hijau)">{{ \App\Support\Fmt::rupiah($l->tarif_per_jam) }} <span class="small text-secondary">/ jam</span></span>
                                 <a href="{{ auth()->check() ? route('jadwal', ['lapangan_id' => $l->id]).'#form-booking' : route('daftar') }}" class="btn btn-sm btn-kenji">Booking</a>
@@ -238,13 +235,8 @@
                                 <span class="badge bg-warning text-dark">Segera Hadir</span>
                             </div>
                             @if ($l->alamat)
-                                <div class="small text-secondary mb-2">{{ $l->alamat }}</div>
+                                <div class="small text-secondary mb-3">{{ $l->alamat }}</div>
                             @endif
-                            <div class="mb-3">
-                                @foreach ($l->daftarFasilitas() as $f)
-                                    <span class="tag">{{ $f }}</span>
-                                @endforeach
-                            </div>
                             <div class="fw-bold" style="color: var(--hijau)">{{ \App\Support\Fmt::rupiah($l->tarif_per_jam) }} <span class="small text-secondary">/ jam</span></div>
                             <div class="small text-secondary mt-2">Belum bisa dipesan. Pantau terus website ini.</div>
                         </div>

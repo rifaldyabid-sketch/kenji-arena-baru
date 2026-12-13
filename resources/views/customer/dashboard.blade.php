@@ -43,11 +43,9 @@
                             <h3 class="h6 fw-bold mb-0">{{ $l->nama }}</h3>
                             <span class="badge bg-success">Tersedia</span>
                         </div>
-                        <div class="mb-3">
-                            @foreach ($l->daftarFasilitas() as $f)
-                                <span class="badge bg-light text-dark border me-1 mb-1">{{ $f }}</span>
-                            @endforeach
-                        </div>
+                        @if ($l->alamat)
+                            <div class="small text-secondary mb-3">{{ $l->alamat }}</div>
+                        @endif
                         <div class="mt-auto d-flex justify-content-between align-items-center pt-2 border-top">
                             <div>
                                 <span class="fw-bold text-primary">{{ \App\Support\Fmt::rupiah($l->tarif_per_jam) }}</span>
