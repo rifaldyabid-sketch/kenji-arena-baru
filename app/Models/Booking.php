@@ -97,6 +97,52 @@ class Booking extends Model
         return $dibayar > 0 ? 'DP' : 'belum bayar';
     }
 
+    /** Label status booking standar untuk tampilan pelanggan & admin. */
+    public function labelStatusBooking(): string
+    {
+        return match ($this->status) {
+            'menunggu' => 'MENUNGGU KONFIRMASI',
+            'dikonfirmasi' => 'DIKONFIRMASI',
+            'selesai' => 'SELESAI',
+            'expired' => 'KEDALUWARSA',
+            'ditolak', 'dibatalkan' => 'DIBATALKAN',
+            default => strtoupper((string) $this->status),
+        };
+    }
+
+    /** Label status pembayaran standar untuk tampilan pelanggan & admin. */
+    public function labelStatusPembayaran(): string
+    {
+        $dibayar = $this->totalTerverifikasi();
+
+        if ($dibayar > 0 && $dibayar >= (int) $this->total) {
+            return 'LUNAS';
+        }
+
+        if ($this->pembayaran()->where('status', 'menunggu')->exists()) {
+            return 'MENUNGGU VERIFIKASI';
+        }
+
+        if ($dibayar > 0) {
+            return 'DP DIBAYAR';
+        }
+
+        if ($this->pembayaran()->where('status', 'ditolak')->exists() || in_array($this->status, ['ditolak', 'dibatalkan'], true)) {
+            return 'DITOLAK';
+        }
+
+        if ($this->status === 'expired') {
+            return 'DIBATALKAN';
+        }
+
+        return 'BELUM BAYAR';
+    }
+
+    public function durasiJam(): int
+    {
+        return max(1, (int) $this->jam_selesai - (int) $this->jam_mulai);
+    }
+
     public function isExpired(): bool
     {
         if ($this->status === 'expired') {

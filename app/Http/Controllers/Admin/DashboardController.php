@@ -38,7 +38,7 @@ class DashboardController extends Controller
             'total_pelanggan' => Booking::tap($bookingScope)->distinct()->count('no_hp'),
         ];
 
-        $terbaru = Booking::with('lapangan')->tap($bookingScope)->latest()->limit(6)->get();
+        $terbaru = Booking::with(['lapangan', 'pembayaran'])->tap($bookingScope)->latest()->limit(8)->get();
         $kedaluwarsaTerbaru = Booking::with('lapangan')
             ->tap($bookingScope)
             ->where('status', 'expired')

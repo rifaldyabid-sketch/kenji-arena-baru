@@ -71,9 +71,14 @@ class AutoExpiryBookingTest extends TestCase
         $this->assertSame('dipesan', $grid[19]);
         $this->assertSame('tersedia', $grid[20]);
 
-        // 3. Halaman Status menampilkan countdown 10 menit berdasarkan DB
+        // 3. Halaman Status menampilkan konfirmasi booking WhatsApp + countdown 10 menit berdasarkan DB
+        \App\Models\Setting::set('telepon', '0822-8366-3064');
         $statusPage = $this->actingAs($user)->get(route('status', ['kode' => $booking->kode, 'no_hp' => $booking->no_hp]));
         $statusPage->assertOk()
+            ->assertSee('BOOKING BERHASIL DIBUAT!')
+            ->assertSee('MENUNGGU KONFIRMASI ADMIN')
+            ->assertSee('HUBUNGI ADMIN VIA WHATSAPP')
+            ->assertSee('https://wa.me/6282283663064', false)
             ->assertSee('SISA WAKTU PEMBAYARAN')
             ->assertSee($booking->expires_at->toIso8601String(), false);
 

@@ -200,7 +200,8 @@ class HomeController extends Controller
 
         return redirect()
             ->route('status', ['kode' => $booking->kode, 'no_hp' => $booking->no_hp])
-            ->with('sukses', 'Pengajuan booking sementara tersimpan. Selesaikan pembayaran dalam 10 menit sebelum jadwal dilepas otomatis.');
+            ->with('booking_baru', true)
+            ->with('sukses', 'Booking berhasil dibuat! Silakan hubungi Admin melalui WhatsApp dan selesaikan pembayaran dalam 10 menit.');
     }
 
     /** Cek status booking dengan kode booking dan nomor HP. */

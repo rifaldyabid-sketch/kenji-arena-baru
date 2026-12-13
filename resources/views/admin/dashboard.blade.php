@@ -77,10 +77,16 @@
 </div>
 
 <div class="admin-card mb-4">
-    <h2 class="h5 fw-bold mb-3">Booking terbaru</h2>
+    <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+        <div>
+            <h2 class="h5 fw-bold mb-0">Booking Terbaru &amp; Menunggu Konfirmasi</h2>
+            <div class="small text-secondary">Konfirmasi pembayaran DP/Lunas atau kelola bukti pembayaran pelanggan secara langsung.</div>
+        </div>
+        <a href="{{ route('admin.pemesanan.index') }}" class="btn btn-sm btn-outline-primary fw-semibold">Buka Semua Pemesanan &amp; Bukti</a>
+    </div>
     <div class="table-responsive">
         <table class="table align-middle mb-0">
-            <thead><tr><th>Kode</th><th>Pelanggan</th><th>Lapangan</th><th>Tanggal &amp; Jam Pesan</th><th>Tanggal Main</th><th>Jam Booking</th><th>Status</th><th class="text-end">Aksi</th></tr></thead>
+            <thead><tr><th>Kode</th><th>Pelanggan</th><th>Lapangan</th><th>Tanggal &amp; Jam Pesan</th><th>Tanggal Main</th><th>Jam Booking</th><th>Total &amp; Bayar</th><th>Status</th><th class="text-end">Aksi</th></tr></thead>
             <tbody>
                 @forelse ($terbaru as $b)
                     @php
@@ -88,6 +94,14 @@
                             'dikonfirmasi', 'selesai' => 'background:#16a34a;color:#fff;',
                             'ditolak', 'dibatalkan', 'expired' => 'background:#dc2626;color:#fff;',
                             default => 'background:#f59e0b;color:#111827;',
+                        };
+                        $bayarLabel = $b->labelStatusPembayaran();
+                        $bayarBadgeClass = match ($bayarLabel) {
+                            'LUNAS' => 'bg-success',
+                            'DP DIBAYAR' => 'bg-primary',
+                            'MENUNGGU VERIFIKASI' => 'bg-warning text-dark',
+                            'DITOLAK', 'DIBATALKAN' => 'bg-danger',
+                            default => 'bg-light text-dark border',
                         };
                     @endphp
                     <tr>
@@ -100,8 +114,12 @@
                         </td>
                         <td class="text-nowrap">{{ $b->tanggal->format('d M Y') }}</td>
                         <td class="text-nowrap">{{ \App\Support\Fmt::jam($b->jam_mulai) }}–{{ \App\Support\Fmt::jam($b->jam_selesai) }}</td>
+                        <td class="text-nowrap">
+                            <div class="fw-semibold">{{ \App\Support\Fmt::rupiah($b->total) }}</div>
+                            <span class="badge {{ $bayarBadgeClass }}" style="font-size:.66rem;">{{ $bayarLabel }}</span>
+                        </td>
                         <td>
-                            <span class="badge text-uppercase" style="{{ $badgeStyle }}">{{ $b->status === 'expired' ? 'EXPIRED' : $b->status }}</span>
+                            <span class="badge text-uppercase" style="{{ $badgeStyle }}">{{ $b->labelStatusBooking() }}</span>
                             @if ($b->status === 'menunggu' && $b->expires_at)
                                 <div class="small text-secondary mt-1" style="font-size: .72rem;">
                                     Batas: {{ $b->expires_at->timezone('Asia/Jakarta')->format('H:i') }} WIB
@@ -109,6 +127,7 @@
                             @endif
                         </td>
                         <td class="text-end text-nowrap">
+                            <a href="{{ route('admin.pemesanan.index', ['lapangan_id' => $b->lapangan_id]) }}" class="btn btn-sm btn-outline-primary">Detail</a>
                             @if ($b->status === 'menunggu')
                                 <form method="POST" action="{{ route('admin.pemesanan.konfirmasi', $b) }}" class="d-inline">
                                     @csrf
@@ -119,13 +138,11 @@
                                     @csrf
                                     <button type="submit" class="btn btn-sm btn-outline-danger">Dibatalkan</button>
                                 </form>
-                            @else
-                                <span class="small text-secondary">-</span>
                             @endif
                         </td>
                     </tr>
                 @empty
-                    <tr><td colspan="8" class="text-secondary">Belum ada booking.</td></tr>
+                    <tr><td colspan="9" class="text-secondary">Belum ada booking.</td></tr>
                 @endforelse
             </tbody>
         </table>

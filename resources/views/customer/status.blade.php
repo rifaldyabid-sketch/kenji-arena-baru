@@ -33,7 +33,96 @@
             $nominalDp = max(1000, (int) round($nominalLunas * 0.5));
             $jenisAwal = old('jenis', 'lunas');
             $jumlahAwal = old('jumlah', $jenisAwal === 'dp' ? $nominalDp : $nominalLunas);
+
+            $durasiJam = $booking->durasiJam();
+            $tarifPagiSnap = (int) ($booking->tarif_pagi_snapshot ?: ($booking->lapangan?->tarifPagiSore() ?? 100000));
+            $tarifMalamSnap = (int) ($booking->tarif_malam_snapshot ?: ($booking->lapangan?->tarifMalam() ?? 150000));
+            $jamPergantianSnap = (int) ($booking->jam_pergantian_snapshot ?: ($booking->lapangan?->jamPergantianTarif() ?? 17));
+
+            $pesanWaKonfirmasi = implode("\n", [
+                'Halo Admin '.$site->get('nama_brand', 'Kenji Arena').', saya ingin mengonfirmasi pemesanan lapangan.',
+                '',
+                'Kode Booking: '.$booking->kode,
+                'Nama: '.$booking->nama_pelanggan,
+                'Lapangan: '.($booking->lapangan?->nama ?? '-'),
+                'Tanggal: '.$booking->tanggal->translatedFormat('d F Y'),
+                'Jam: '.\App\Support\Fmt::jam($booking->jam_mulai).' - '.\App\Support\Fmt::jam($booking->jam_selesai).' ('.$durasiJam.' jam)',
+                'Total Pembayaran: '.\App\Support\Fmt::rupiah($booking->total),
+                '',
+                'Mohon bantu konfirmasi status booking dan pembayaran saya. Terima kasih.',
+            ]);
+            $waKonfirmasiUrl = \App\Support\Fmt::whatsappUrl($site->get('telepon'), $pesanWaKonfirmasi);
+            $statusBookingLabel = $booking->labelStatusBooking();
+            $statusBayarLabel = $booking->labelStatusPembayaran();
         @endphp
+
+        {{-- Kartu Konfirmasi Booking & Wajib Hubungi Admin WhatsApp --}}
+        @if ($booking->status === 'menunggu' && ! $booking->isExpired())
+            <div class="admin-card mb-4 border-2 border-primary" id="booking-wa-confirm-card" style="background: linear-gradient(135deg, #f8fbff 0%, #eef5ff 100%);">
+                <div class="d-flex justify-content-between align-items-start flex-wrap gap-2 mb-2">
+                    <div>
+                        <span class="badge bg-warning text-dark text-uppercase fw-bold mb-2">MENUNGGU KONFIRMASI ADMIN</span>
+                        <h2 class="h4 fw-bold text-dark mb-1">BOOKING BERHASIL DIBUAT!</h2>
+                    </div>
+                    <span class="badge bg-primary-subtle text-primary border fs-6">{{ $booking->kode }}</span>
+                </div>
+                <p class="text-secondary mb-3">
+                    Terima kasih telah melakukan pemesanan di {{ $site->get('nama_brand', 'Kenji Arena') }}. Silakan hubungi Admin melalui WhatsApp untuk mengonfirmasi pembayaran dan memastikan status booking Anda.
+                </p>
+
+                <div class="d-flex flex-wrap align-items-center gap-2">
+                    @if ($waKonfirmasiUrl)
+                        <a href="{{ $waKonfirmasiUrl }}"
+                           target="_blank"
+                           rel="noopener noreferrer"
+                           id="btn-hubungi-admin-wa"
+                           class="btn btn-success fw-bold px-4 py-2 d-inline-flex align-items-center gap-2 shadow-sm">
+                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                <path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/>
+                            </svg>
+                            <span>HUBUNGI ADMIN VIA WHATSAPP</span>
+                        </a>
+                    @else
+                        <span class="badge bg-secondary">Nomor WhatsApp Admin belum diatur di Pengaturan.</span>
+                    @endif
+                    <span class="small text-secondary">
+                        *Menghubungi WhatsApp tidak otomatis mengubah status pembayaran menjadi lunas &amp; tidak menghentikan batas waktu 10 menit.
+                    </span>
+                </div>
+            </div>
+        @endif
+
+        {{-- Notifikasi Pelanggan Berdasarkan Status Verifikasi Admin --}}
+        @if ($booking->status === 'dikonfirmasi' || ($terverifikasi > 0 && $booking->status !== 'expired' && $booking->status !== 'ditolak'))
+            <div class="alert alert-success border-success d-flex justify-content-between align-items-center flex-wrap gap-2 mb-4">
+                <div>
+                    <div class="fw-bold">Pembayaran Anda telah berhasil diverifikasi. Booking lapangan Anda telah dikonfirmasi.</div>
+                    <div class="small">Jadwal Anda sudah terkunci. Tunjukkan kode booking <strong>{{ $booking->kode }}</strong> saat datang ke lapangan.</div>
+                </div>
+                @if ($waKonfirmasiUrl)
+                    <a href="{{ $waKonfirmasiUrl }}" target="_blank" rel="noopener noreferrer" class="btn btn-sm btn-outline-success fw-semibold">
+                        Chat Admin via WhatsApp
+                    </a>
+                @endif
+            </div>
+        @elseif ($booking->status === 'ditolak' || $booking->status === 'dibatalkan' || $booking->pembayaran->contains('status', 'ditolak'))
+            <div class="alert alert-danger border-danger mb-4">
+                <div class="fw-bold mb-1">Booking / Pembayaran Ditolak atau Dibatalkan</div>
+                <div class="small">
+                    {{ $booking->catatan_admin ?: ($booking->pembayaran->where('status', 'ditolak')->first()?->catatan ?: 'Bukti pembayaran tidak valid atau booking dibatalkan oleh admin. Silakan hubungi Admin melalui WhatsApp untuk informasi lebih lanjut.') }}
+                </div>
+                <div class="mt-2 d-flex flex-wrap gap-2">
+                    @if ($waKonfirmasiUrl)
+                        <a href="{{ $waKonfirmasiUrl }}" target="_blank" rel="noopener noreferrer" class="btn btn-sm btn-success fw-semibold">
+                            HUBUNGI ADMIN VIA WHATSAPP
+                        </a>
+                    @endif
+                    <a href="{{ route('jadwal', ['lapangan_id' => $booking->lapangan_id]) }}#form-booking" class="btn btn-sm btn-outline-danger fw-semibold">
+                        Booking Ulang
+                    </a>
+                </div>
+            </div>
+        @endif
 
         <div class="admin-card mb-4">
             <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
@@ -48,26 +137,32 @@
                         default => 'background:#f59e0b;color:#111827;',
                     };
                     $bookingStatusLabel = match ($booking->status) {
-                        'dikonfirmasi' => 'Booked • Dikonfirmasi',
-                        'selesai' => 'Booked • Selesai',
-                        'expired' => 'EXPIRED / KEDALUWARSA',
+                        'dikonfirmasi' => 'DIKONFIRMASI',
+                        'selesai' => 'SELESAI',
+                        'expired' => 'KEDALUWARSA',
                         'ditolak', 'dibatalkan' => 'DIBATALKAN',
-                        default => 'MENUNGGU PEMBAYARAN',
+                        default => 'MENUNGGU KONFIRMASI',
                     };
-                    $bayarStatusText = $booking->status === 'expired' ? 'DIBATALKAN' : $booking->statusBayar();
                 @endphp
                 <span class="badge fs-6 text-uppercase" id="booking-status-badge" style="{{ $bookingBadgeStyle }}">{{ $bookingStatusLabel }}</span>
             </div>
 
             <div class="row g-3">
-                <div class="col-sm-6"><div class="small text-secondary">Nama</div><div class="fw-semibold">{{ $booking->nama_pelanggan }}</div></div>
-                <div class="col-sm-6"><div class="small text-secondary">Lapangan</div><div class="fw-semibold">{{ $booking->lapangan->nama }}</div></div>
-                <div class="col-sm-6"><div class="small text-secondary">Tanggal</div><div class="fw-semibold">{{ $booking->tanggal->translatedFormat('d F Y') }}</div></div>
-                <div class="col-sm-6"><div class="small text-secondary">Jam</div><div class="fw-semibold">{{ \App\Support\Fmt::jam($booking->jam_mulai) }} – {{ \App\Support\Fmt::jam($booking->jam_selesai) }}</div></div>
-                <div class="col-sm-3"><div class="small text-secondary">Total</div><div class="fw-semibold">{{ \App\Support\Fmt::rupiah($booking->total) }}</div></div>
-                <div class="col-sm-3"><div class="small text-secondary">Sudah dibayar</div><div class="fw-semibold">{{ \App\Support\Fmt::rupiah($terverifikasi) }}</div></div>
-                <div class="col-sm-3"><div class="small text-secondary">Sisa tagihan</div><div class="fw-semibold text-primary">{{ \App\Support\Fmt::rupiah($sisaBayar) }}</div></div>
-                <div class="col-sm-3"><div class="small text-secondary">Status pembayaran</div><div class="fw-semibold text-uppercase" id="payment-status-label">{{ $bayarStatusText }}</div></div>
+                <div class="col-sm-6 col-md-4"><div class="small text-secondary">Nama Pelanggan</div><div class="fw-semibold">{{ $booking->nama_pelanggan }}</div></div>
+                <div class="col-sm-6 col-md-4"><div class="small text-secondary">Lapangan</div><div class="fw-semibold">{{ $booking->lapangan->nama }}</div></div>
+                <div class="col-sm-6 col-md-4"><div class="small text-secondary">Tanggal Pemesanan</div><div class="fw-semibold">{{ $booking->tanggal->translatedFormat('d F Y') }}</div></div>
+                <div class="col-sm-6 col-md-4"><div class="small text-secondary">Jam Bermain</div><div class="fw-semibold">{{ \App\Support\Fmt::jam($booking->jam_mulai) }} – {{ \App\Support\Fmt::jam($booking->jam_selesai) }}</div></div>
+                <div class="col-sm-6 col-md-4"><div class="small text-secondary">Durasi</div><div class="fw-semibold">{{ $durasiJam }} jam</div></div>
+                <div class="col-sm-6 col-md-4">
+                    <div class="small text-secondary">Harga per Jam</div>
+                    <div class="small fw-semibold">
+                        Pagi–Sore: {{ \App\Support\Fmt::rupiah($tarifPagiSnap) }} &bull; Malam ({{ \App\Support\Fmt::jam($jamPergantianSnap) }}): {{ \App\Support\Fmt::rupiah($tarifMalamSnap) }}
+                    </div>
+                </div>
+                <div class="col-sm-3"><div class="small text-secondary">Total Pembayaran</div><div class="fw-bold text-primary">{{ \App\Support\Fmt::rupiah($booking->total) }}</div></div>
+                <div class="col-sm-3"><div class="small text-secondary">Sudah Dibayar</div><div class="fw-semibold">{{ \App\Support\Fmt::rupiah($terverifikasi) }}</div></div>
+                <div class="col-sm-3"><div class="small text-secondary">Sisa Tagihan</div><div class="fw-semibold">{{ \App\Support\Fmt::rupiah($sisaBayar) }}</div></div>
+                <div class="col-sm-3"><div class="small text-secondary">Status Pembayaran</div><div class="fw-bold text-uppercase" id="payment-status-label">{{ $statusBayarLabel }}</div></div>
             </div>
 
             @if (! empty($booking->rincian_harga) && is_array($booking->rincian_harga))
@@ -276,6 +371,7 @@ document.addEventListener('DOMContentLoaded', function () {
         const timerEl = document.getElementById('booking-countdown-timer');
         const warningEl = document.getElementById('booking-countdown-warning');
         const expiredCard = document.getElementById('booking-expired-card');
+        const waConfirmCard = document.getElementById('booking-wa-confirm-card');
         const formBayar = document.getElementById('form-pembayaran');
         const badgeEl = document.getElementById('booking-status-badge');
         const payLabelEl = document.getElementById('payment-status-label');
@@ -314,10 +410,11 @@ document.addEventListener('DOMContentLoaded', function () {
                         .then(function (res) {
                             if (res && res.expired) {
                                 countdownCard.classList.add('d-none');
+                                if (waConfirmCard) waConfirmCard.classList.add('d-none');
                                 if (expiredCard) expiredCard.classList.remove('d-none');
                                 if (formBayar) formBayar.classList.add('d-none');
                                 if (badgeEl) {
-                                    badgeEl.textContent = 'EXPIRED / KEDALUWARSA';
+                                    badgeEl.textContent = 'KEDALUWARSA';
                                     badgeEl.style.background = '#dc2626';
                                     badgeEl.style.color = '#fff';
                                 }
