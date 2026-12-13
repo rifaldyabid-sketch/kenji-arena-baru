@@ -5,6 +5,7 @@ use App\Http\Controllers\Admin\ChatController as AdminChatController;
 use App\Http\Controllers\Admin\DashboardController;
 use App\Http\Controllers\Admin\EventController as AdminEventController;
 use App\Http\Controllers\Admin\GaleriController as AdminGaleriController;
+use App\Http\Controllers\Admin\HargaController;
 use App\Http\Controllers\Admin\JadwalController;
 use App\Http\Controllers\Admin\LapanganController;
 use App\Http\Controllers\Admin\LaporanController;
@@ -112,8 +113,11 @@ Route::prefix('admin')->name('admin.')->middleware('admin')->group(function () {
     Route::post('pembayaran/{pembayaran}/verifikasi', [PembayaranController::class, 'verifikasi'])->name('pembayaran.verifikasi');
     Route::post('pembayaran/{pembayaran}/tolak', [PembayaranController::class, 'tolak'])->name('pembayaran.tolak');
 
+    Route::get('harga', [HargaController::class, 'index'])->name('harga.index');
+
     /* ---------- Route Khusus Super Admin (Admin Utama) ---------- */
     Route::middleware('super_admin')->group(function () {
+        Route::put('harga', [HargaController::class, 'update'])->name('harga.update');
         Route::resource('lapangan', LapanganController::class)->except('show');
 
         Route::get('event/bukti/{registration}', [AdminEventController::class, 'proof'])

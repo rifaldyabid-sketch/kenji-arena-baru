@@ -70,6 +70,20 @@
                 <div class="col-sm-3"><div class="small text-secondary">Status pembayaran</div><div class="fw-semibold text-uppercase" id="payment-status-label">{{ $bayarStatusText }}</div></div>
             </div>
 
+            @if (! empty($booking->rincian_harga) && is_array($booking->rincian_harga))
+                <div class="mt-3 pt-3 border-top">
+                    <div class="small fw-bold text-secondary mb-2">Rincian Tarif Per Jam (Terkunci Saat Booking):</div>
+                    <div class="d-flex flex-wrap gap-2">
+                        @foreach ($booking->rincian_harga as $slotHarga)
+                            <span class="badge bg-light text-dark border px-2 py-1">
+                                {{ $slotHarga['label'] ?? '' }} &bull; {{ $slotHarga['kategori'] ?? '' }}:
+                                <strong class="text-primary">{{ \App\Support\Fmt::rupiah((int) ($slotHarga['tarif'] ?? 0)) }}</strong>
+                            </span>
+                        @endforeach
+                    </div>
+                </div>
+            @endif
+
             @if ($booking->catatan_admin)
                 <div class="alert alert-warning mt-3 mb-0">Catatan admin: {{ $booking->catatan_admin }}</div>
             @endif

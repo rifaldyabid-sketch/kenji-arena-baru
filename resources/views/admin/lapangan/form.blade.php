@@ -19,9 +19,22 @@
                 <label class="form-label" for="alamat">Alamat lapangan</label>
                 <input type="text" id="alamat" name="alamat" class="form-control" value="{{ old('alamat', $lapangan->alamat) }}" maxlength="255" placeholder="Contoh: Jl. Sudirman No. 12, Bengkalis">
             </div>
-            <div class="col-md-6">
-                <label class="form-label" for="tarif_per_jam">Tarif per jam (Rp)</label>
-                <input type="number" id="tarif_per_jam" name="tarif_per_jam" class="form-control" min="0" value="{{ old('tarif_per_jam', $lapangan->tarif_per_jam) }}" required>
+            <div class="col-md-4">
+                <label class="form-label" for="tarif_per_jam">Tarif Pagi–Sore / jam (Rp)</label>
+                <input type="number" id="tarif_per_jam" name="tarif_per_jam" class="form-control" min="0" value="{{ old('tarif_per_jam', $lapangan->exists ? $lapangan->tarif_per_jam : \App\Models\Setting::get('tarif_pagi_sore', 100000)) }}" required>
+            </div>
+            <div class="col-md-4">
+                <label class="form-label" for="tarif_malam">Tarif Malam / jam (Rp)</label>
+                <input type="number" id="tarif_malam" name="tarif_malam" class="form-control" min="0" value="{{ old('tarif_malam', $lapangan->exists ? $lapangan->tarifMalam() : \App\Models\Setting::get('tarif_malam', 150000)) }}" required>
+            </div>
+            <div class="col-md-4">
+                <label class="form-label" for="jam_pergantian_tarif">Jam Pergantian Tarif</label>
+                <select id="jam_pergantian_tarif" name="jam_pergantian_tarif" class="form-select" required>
+                    @php $batasVal = (int) old('jam_pergantian_tarif', $lapangan->exists ? $lapangan->jamPergantianTarif() : \App\Services\BookingService::jamPergantian()); @endphp
+                    @for ($j = 1; $j <= 23; $j++)
+                        <option value="{{ $j }}" @selected($batasVal === $j)>{{ \App\Support\Fmt::jam($j) }}</option>
+                    @endfor
+                </select>
             </div>
             <div class="col-md-6">
                 <label class="form-label" for="status">Status</label>

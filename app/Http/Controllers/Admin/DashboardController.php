@@ -47,6 +47,11 @@ class DashboardController extends Controller
             ->limit(10)
             ->get();
 
-        return view('admin.dashboard', compact('stats', 'terbaru', 'kedaluwarsaTerbaru'));
+        $lapanganTarif = \App\Models\Lapangan::query()
+            ->when($user?->isOperationalAdmin(), fn ($q) => $q->where('id', $scopedLapanganId ?? -1))
+            ->orderBy('id')
+            ->get();
+
+        return view('admin.dashboard', compact('stats', 'terbaru', 'kedaluwarsaTerbaru', 'lapanganTarif'));
     }
 }

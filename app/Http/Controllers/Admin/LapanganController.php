@@ -58,9 +58,37 @@ class LapanganController extends Controller
         }
 
         $tarifLama = (int) $lapangan->tarif_per_jam;
+        $tarifMalamLama = $lapangan->tarifMalam();
+        $jamPergantianLama = $lapangan->jamPergantianTarif();
         $lapangan->update($data);
-        $infoTarif = $tarifLama !== (int) $lapangan->tarif_per_jam
-            ? ' | Perubahan harga: Rp'.number_format($tarifLama, 0, ',', '.').' -> Rp'.number_format($lapangan->tarif_per_jam, 0, ',', '.')
+
+        if (
+            $tarifLama !== (int) $lapangan->tarif_per_jam
+            || $tarifMalamLama !== $lapangan->tarifMalam()
+            || $jamPergantianLama !== $lapangan->jamPergantianTarif()
+        ) {
+            \App\Models\TarifLog::create([
+                'user_id' => $request->user()->id,
+                'user_name' => $request->user()->name,
+                'lapangan_id' => $lapangan->id,
+                'lapangan_nama' => $lapangan->nama,
+                'tarif_pagi_lama' => $tarifLama,
+                'tarif_pagi_baru' => (int) $lapangan->tarif_per_jam,
+                'tarif_malam_lama' => $tarifMalamLama,
+                'tarif_malam_baru' => $lapangan->tarifMalam(),
+                'jam_pergantian_lama' => $jamPergantianLama,
+                'jam_pergantian_baru' => $lapangan->jamPergantianTarif(),
+                'jam_buka_lama' => \App\Services\BookingService::jamBuka(),
+                'jam_buka_baru' => \App\Services\BookingService::jamBuka(),
+                'jam_tutup_lama' => \App\Services\BookingService::jamTutup(),
+                'jam_tutup_baru' => \App\Services\BookingService::jamTutup(),
+                'catatan' => 'Diubah melalui menu Kelola Lapangan.',
+                'created_at' => now(),
+            ]);
+        }
+
+        $infoTarif = $tarifLama !== (int) $lapangan->tarif_per_jam || $tarifMalamLama !== $lapangan->tarifMalam()
+            ? ' | Perubahan tarif Pagi-Sore: Rp'.number_format($tarifLama, 0, ',', '.').' -> Rp'.number_format($lapangan->tarif_per_jam, 0, ',', '.').' | Malam: Rp'.number_format($tarifMalamLama, 0, ',', '.').' -> Rp'.number_format($lapangan->tarifMalam(), 0, ',', '.')
             : '';
         \App\Services\SecurityAuditService::logAudit(
             'lapangan_ubah',
@@ -68,7 +96,7 @@ class LapanganController extends Controller
             $request->user(),
             $request,
             'sukses',
-            $tarifLama !== (int) $lapangan->tarif_per_jam
+            $infoTarif !== ''
         );
 
         return redirect()->route('admin.lapangan.index')->with('sukses', 'Data lapangan diperbarui.');
@@ -103,9 +131,14 @@ class LapanganController extends Controller
             'nama' => 'required|string|max:100',
             'alamat' => 'nullable|string|max:255',
             'tarif_per_jam' => 'required|integer|min:0',
+            'tarif_malam' => 'nullable|integer|min:0',
+            'jam_pergantian_tarif' => 'nullable|integer|min:1|max:23',
             'status' => 'required|in:aktif,nonaktif',
             'foto' => 'nullable|image|mimes:jpg,jpeg,png,webp|max:3072',
         ]);
+
+        $data['tarif_malam'] = (int) ($data['tarif_malam'] ?? \App\Models\Setting::get('tarif_malam', 150000));
+        $data['jam_pergantian_tarif'] = (int) ($data['jam_pergantian_tarif'] ?? \App\Services\BookingService::jamPergantian());
 
         // Centang "Segera hadir" pada form akan mengirim nilai 1, jika tidak dicentang nilainya false.
         $data['segera_hadir'] = $request->boolean('segera_hadir');

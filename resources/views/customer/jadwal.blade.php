@@ -46,13 +46,13 @@
                         @if ($l->alamat)
                             <div class="small text-secondary mb-3">{{ $l->alamat }}</div>
                         @endif
-                        <div class="mt-auto d-flex justify-content-between align-items-center pt-2 border-top">
-                            <div>
-                                <span class="fw-bold text-primary">{{ \App\Support\Fmt::rupiah($l->tarif_per_jam) }}</span>
-                                <span class="small text-secondary">/ jam</span>
+                        <div class="mt-auto d-flex justify-content-between align-items-center pt-2 border-top gap-2">
+                            <div class="small">
+                                <div>Pagi–Sore: <strong class="text-primary">{{ \App\Support\Fmt::rupiah($l->tarifPagiSore()) }}</strong>/jam</div>
+                                <div>Malam ({{ \App\Support\Fmt::jam($l->jamPergantianTarif()) }}): <strong class="text-dark">{{ \App\Support\Fmt::rupiah($l->tarifMalam()) }}</strong>/jam</div>
                             </div>
                             <button type="button"
-                                    class="btn btn-sm btn-success btn-buka-booking"
+                                    class="btn btn-sm btn-success btn-buka-booking flex-shrink-0"
                                     data-bs-toggle="modal"
                                     data-bs-target="#modalBookingLapangan{{ $l->id }}"
                                     data-lapangan-id="{{ $l->id }}">
@@ -100,15 +100,26 @@
                             @foreach ($lapangan as $l)
                                 <th>
                                     {{ $l->nama }}
-                                    <div class="small text-secondary fw-normal">{{ \App\Support\Fmt::rupiah($l->tarif_per_jam) }} / jam</div>
+                                    <div class="small text-secondary fw-normal">
+                                        Pagi–Sore: {{ \App\Support\Fmt::rupiah($l->tarifPagiSore()) }} &bull; Malam: {{ \App\Support\Fmt::rupiah($l->tarifMalam()) }}
+                                    </div>
                                 </th>
                             @endforeach
                         </tr>
                     </thead>
                     <tbody>
                         @for ($jam = $jamBuka; $jam < $jamTutup; $jam++)
+                            @php
+                                $batasJadwal = \App\Services\BookingService::jamPergantian();
+                                $isSlotMalam = $jam >= $batasJadwal;
+                            @endphp
                             <tr>
-                                <td class="text-nowrap">{{ \App\Support\Fmt::jam($jam) }} – {{ \App\Support\Fmt::jam($jam + 1) }}</td>
+                                <td class="text-nowrap">
+                                    {{ \App\Support\Fmt::jam($jam) }} – {{ \App\Support\Fmt::jam($jam + 1) }}
+                                    <span class="badge ms-1 {{ $isSlotMalam ? 'bg-dark text-warning' : 'bg-light text-primary border' }}" style="font-size:.66rem;">
+                                        {{ $isSlotMalam ? 'Malam' : 'Pagi–Sore' }}
+                                    </span>
+                                </td>
                                 @foreach ($lapangan as $l)
                                     @php $status = $grid[$l->id][$jam] ?? 'tersedia' @endphp
                                     <td><span class="slot slot-{{ $status }}">{{ \App\Services\BookingService::labelSlot($status) }}</span></td>
@@ -149,7 +160,10 @@
          aria-labelledby="modalBookingLabel{{ $l->id }}"
          aria-hidden="true"
          data-lapangan-id="{{ $l->id }}"
-         data-tarif="{{ $l->tarif_per_jam }}">
+         data-tarif="{{ $l->tarifPagiSore() }}"
+         data-tarif-pagi="{{ $l->tarifPagiSore() }}"
+         data-tarif-malam="{{ $l->tarifMalam() }}"
+         data-jam-pergantian="{{ $l->jamPergantianTarif() }}">
         <div class="modal-dialog modal-lg modal-dialog-centered">
             <div class="modal-content">
                 <form method="POST" action="{{ route('booking.simpan') }}">
@@ -162,9 +176,10 @@
                                 Form Pemesanan — {{ $l->nama }}
                             </h2>
                             <div class="small text-secondary">
-                                {{ \App\Support\Fmt::rupiah($l->tarif_per_jam) }} / jam
+                                Pagi–Sore ({{ \App\Support\Fmt::jam($jamBuka) }}–{{ \App\Support\Fmt::jam($l->jamPergantianTarif()) }}): <strong>{{ \App\Support\Fmt::rupiah($l->tarifPagiSore()) }}</strong>/jam
+                                &bull; Malam ({{ \App\Support\Fmt::jam($l->jamPergantianTarif()) }}–{{ \App\Support\Fmt::jam($jamTutup) }}): <strong>{{ \App\Support\Fmt::rupiah($l->tarifMalam()) }}</strong>/jam
                                 @if ($l->alamat)
-                                    &bull; {{ $l->alamat }}
+                                    <br>{{ $l->alamat }}
                                 @endif
                             </div>
                         </div>
@@ -230,12 +245,20 @@
                             </div>
 
                             <div class="col-12">
-                                <div class="border rounded-3 p-3 bg-light d-flex justify-content-between align-items-center flex-wrap gap-2">
-                                    <div>
-                                        <div class="small text-secondary">Estimasi total sewa ({{ $l->nama }})</div>
-                                        <div class="fs-4 fw-bold text-primary teks-estimasi">-</div>
+                                <div class="border rounded-3 p-3 bg-light">
+                                    <div class="d-flex justify-content-between align-items-start flex-wrap gap-2 mb-2 pb-2 border-bottom">
+                                        <div>
+                                            <div class="small text-secondary">Kategori waktu dipilih</div>
+                                            <div class="fw-bold text-dark teks-kategori-waktu">-</div>
+                                        </div>
+                                        <div class="text-md-end">
+                                            <div class="small text-secondary">Total biaya sewa ({{ $l->nama }})</div>
+                                            <div class="fs-4 fw-bold text-primary teks-estimasi">-</div>
+                                        </div>
                                     </div>
-                                    <div class="small text-secondary">Total final dihitung ulang oleh sistem saat disimpan.</div>
+                                    <div class="small fw-semibold text-secondary mb-1">Rincian Biaya Per Jam:</div>
+                                    <ul class="list-unstyled mb-2 small list-rincian-harga"></ul>
+                                    <div class="small text-secondary">Total final divalidasi otomatis oleh server Kenji Arena berdasarkan tarif waktu yang berlaku.</div>
                                 </div>
                             </div>
                         </div>
@@ -255,20 +278,63 @@
 @push('skrip')
 <script>
     document.addEventListener('DOMContentLoaded', function () {
+        function padJam(j) {
+            return String(j).padStart(2, '0') + ':00';
+        }
+
         document.querySelectorAll('.modal-booking-lapangan').forEach(function (modalEl) {
-            const tarif = Number(modalEl.dataset.tarif || 0);
+            const tarifPagi = Number(modalEl.dataset.tarifPagi || modalEl.dataset.tarif || 100000);
+            const tarifMalam = Number(modalEl.dataset.tarifMalam || 150000);
+            const batasPergantian = Number(modalEl.dataset.jamPergantian || 17);
             const mulai = modalEl.querySelector('.input-jam-mulai');
             const selesai = modalEl.querySelector('.input-jam-selesai');
             const est = modalEl.querySelector('.teks-estimasi');
+            const katEl = modalEl.querySelector('.teks-kategori-waktu');
+            const listEl = modalEl.querySelector('.list-rincian-harga');
 
             function hitungModal() {
                 if (!mulai || !selesai || !est) return;
-                const durasi = Number(selesai.value) - Number(mulai.value);
+                const jMulai = Number(mulai.value);
+                const jSelesai = Number(selesai.value);
+                const durasi = jSelesai - jMulai;
+
+                if (listEl) listEl.innerHTML = '';
+
                 if (durasi <= 0) {
                     est.textContent = 'Jam selesai harus lebih besar dari jam mulai';
+                    if (katEl) katEl.textContent = '-';
                     return;
                 }
-                est.textContent = 'Rp' + (durasi * tarif).toLocaleString('id-ID') + ' (' + durasi + ' jam)';
+
+                let total = 0;
+                let adaPagi = false;
+                let adaMalam = false;
+
+                for (let j = jMulai; j < jSelesai; j++) {
+                    const isMalam = j >= batasPergantian;
+                    const tarifJam = isMalam ? tarifMalam : tarifPagi;
+                    total += tarifJam;
+                    if (isMalam) adaMalam = true; else adaPagi = true;
+
+                    if (listEl) {
+                        const li = document.createElement('li');
+                        li.className = 'd-flex justify-content-between align-items-center py-1 border-bottom border-secondary-subtle';
+                        const labelSpan = document.createElement('span');
+                        labelSpan.textContent = padJam(j) + '–' + padJam(j + 1) + ' (' + (isMalam ? 'Malam' : 'Pagi – Sore') + ')';
+                        const hargaSpan = document.createElement('strong');
+                        hargaSpan.textContent = 'Rp' + tarifJam.toLocaleString('id-ID');
+                        li.appendChild(labelSpan);
+                        li.appendChild(hargaSpan);
+                        listEl.appendChild(li);
+                    }
+                }
+
+                if (katEl) {
+                    katEl.textContent = (adaPagi && adaMalam)
+                        ? 'Pagi – Sore & Malam (Campuran)'
+                        : (adaMalam ? 'Malam (Mulai ' + padJam(batasPergantian) + ')' : 'Pagi – Sore (Sebelum ' + padJam(batasPergantian) + ')');
+                }
+                est.textContent = 'Rp' + total.toLocaleString('id-ID') + ' (' + durasi + ' jam)';
             }
 
             if (mulai) mulai.addEventListener('change', hitungModal);

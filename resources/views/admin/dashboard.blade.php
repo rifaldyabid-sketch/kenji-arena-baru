@@ -43,6 +43,39 @@
     </div>
 </div>
 
+{{-- Tarif Sewa Lapangan Aktif --}}
+<div class="admin-card mb-4">
+    <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+        <div>
+            <h2 class="h5 fw-bold mb-0">Tarif Sewa Lapangan Berlaku</h2>
+            <div class="small text-secondary">Tarif dihitung otomatis berdasarkan jam Pagi–Sore dan Malam.</div>
+        </div>
+        <a href="{{ route('admin.harga.index') }}" class="btn btn-sm btn-outline-primary fw-semibold">
+            {{ auth()->user()->isSuperAdmin() ? 'Kelola Pengaturan Harga' : 'Lihat Detail Harga' }}
+        </a>
+    </div>
+    <div class="row g-3">
+        @foreach ($lapanganTarif as $lt)
+            <div class="col-md-6">
+                <div class="border rounded-3 p-3 bg-light d-flex justify-content-between align-items-center flex-wrap gap-2">
+                    <div>
+                        <div class="fw-bold">{{ $lt->nama }}</div>
+                        <div class="small text-secondary">
+                            Pagi–Sore ({{ \App\Support\Fmt::jam(\App\Services\BookingService::jamBuka()) }}–{{ \App\Support\Fmt::jam($lt->jamPergantianTarif()) }}):
+                            <strong class="text-primary">{{ \App\Support\Fmt::rupiah($lt->tarifPagiSore()) }}/jam</strong>
+                        </div>
+                        <div class="small text-secondary">
+                            Malam ({{ \App\Support\Fmt::jam($lt->jamPergantianTarif()) }}–{{ \App\Support\Fmt::jam(\App\Services\BookingService::jamTutup()) }}):
+                            <strong class="text-dark">{{ \App\Support\Fmt::rupiah($lt->tarifMalam()) }}/jam</strong>
+                        </div>
+                    </div>
+                    <span class="badge bg-primary-subtle text-primary border">Pergantian {{ \App\Support\Fmt::jam($lt->jamPergantianTarif()) }}</span>
+                </div>
+            </div>
+        @endforeach
+    </div>
+</div>
+
 <div class="admin-card mb-4">
     <h2 class="h5 fw-bold mb-3">Booking terbaru</h2>
     <div class="table-responsive">

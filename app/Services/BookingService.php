@@ -22,11 +22,75 @@ class BookingService
     /** Status booking yang masih memakan jadwal. */
     public const STATUS_AKTIF = ['menunggu', 'dikonfirmasi'];
 
-    /** Jam sebelum angka ini dihitung sebagai "siang", sisanya "malam". */
+    /** Jam default pergantian tarif siang ke malam. */
     public const BATAS_SIANG = 17;
 
     /** Batas waktu pembayaran sementara (menit). */
     public const HOLD_MINUTES = Booking::HOLD_MINUTES;
+
+    public static function jamPergantian(): int
+    {
+        return (int) Setting::get('jam_pergantian_tarif', self::BATAS_SIANG);
+    }
+
+    /**
+     * Hitung total biaya sewa & rincian per jam berdasarkan kategori waktu (Pagi–Sore vs Malam).
+     * Contoh (16:00–19:00, pergantian 17:00): 16–17 Rp100.000 + 17–18 Rp150.000 + 18–19 Rp150.000 = Rp400.000.
+     *
+     * @return array{
+     *     total: int,
+     *     durasi: int,
+     *     tarif_pagi: int,
+     *     tarif_malam: int,
+     *     jam_pergantian: int,
+     *     kategori_ringkas: string,
+     *     rincian: array<int, array{jam: int, label: string, kategori: string, tarif: int}>
+     * }
+     */
+    public static function hitungRincianHarga(Lapangan $lapangan, int $mulai, int $selesai): array
+    {
+        $tarifPagi = $lapangan->tarifPagiSore();
+        $tarifMalam = $lapangan->tarifMalam();
+        $batas = $lapangan->jamPergantianTarif();
+
+        $rincian = [];
+        $total = 0;
+        $adaPagi = false;
+        $adaMalam = false;
+
+        for ($jam = $mulai; $jam < $selesai; $jam++) {
+            $isMalam = $jam >= $batas;
+            $tarifJam = $isMalam ? $tarifMalam : $tarifPagi;
+
+            if ($isMalam) {
+                $adaMalam = true;
+            } else {
+                $adaPagi = true;
+            }
+
+            $rincian[] = [
+                'jam' => $jam,
+                'label' => Fmt::jam($jam).'–'.Fmt::jam($jam + 1),
+                'kategori' => $isMalam ? 'Malam' : 'Pagi – Sore',
+                'tarif' => $tarifJam,
+            ];
+            $total += $tarifJam;
+        }
+
+        $kategoriRingkas = ($adaPagi && $adaMalam)
+            ? 'Pagi – Sore & Malam (Campuran)'
+            : ($adaMalam ? 'Malam' : 'Pagi – Sore');
+
+        return [
+            'total' => $total,
+            'durasi' => max(0, $selesai - $mulai),
+            'tarif_pagi' => $tarifPagi,
+            'tarif_malam' => $tarifMalam,
+            'jam_pergantian' => $batas,
+            'kategori_ringkas' => $kategoriRingkas,
+            'rincian' => $rincian,
+        ];
+    }
 
     /**
      * Kedaluwarsakan seluruh booking berstatus menunggu yang melewati batas 10 menit secara idempoten.
@@ -286,6 +350,7 @@ class BookingService
     public static function ringkasan(Lapangan $lapangan, string $tanggal): array
     {
         $slots = self::gridSlot($lapangan, $tanggal);
+        $batas = $lapangan->jamPergantianTarif();
 
         $hasil = [
             'total' => count($slots),
@@ -295,7 +360,7 @@ class BookingService
         ];
 
         foreach ($slots as $jam => $status) {
-            $grup = $jam < self::BATAS_SIANG ? 'siang' : 'malam';
+            $grup = $jam < $batas ? 'siang' : 'malam';
             $hasil[$grup]['total']++;
 
             if ($status === 'tersedia') {

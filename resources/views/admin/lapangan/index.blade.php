@@ -28,7 +28,10 @@
                                 <div class="small text-secondary">{{ $l->alamat }}</div>
                             @endif
                         </td>
-                        <td>{{ \App\Support\Fmt::rupiah($l->tarif_per_jam) }}</td>
+                        <td class="text-nowrap small">
+                            <div>Pagi–Sore: <strong class="text-primary">{{ \App\Support\Fmt::rupiah($l->tarifPagiSore()) }}</strong></div>
+                            <div>Malam ({{ \App\Support\Fmt::jam($l->jamPergantianTarif()) }}): <strong>{{ \App\Support\Fmt::rupiah($l->tarifMalam()) }}</strong></div>
+                        </td>
                         <td><span class="badge {{ $l->status === 'aktif' ? 'bg-success' : 'bg-secondary' }}">{{ ucfirst($l->status) }}</span></td>
                         <td>{{ $l->bookings_count }}</td>
                         <td class="text-end text-nowrap">

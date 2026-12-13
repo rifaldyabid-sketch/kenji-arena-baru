@@ -51,7 +51,9 @@
                                     @foreach ($lapangan as $l)
                                         <th>
                                             {{ $l->nama }}
-                                            <div class="small text-secondary fw-normal">{{ \App\Support\Fmt::rupiah($l->tarif_per_jam) }} / jam</div>
+                                            <div class="small text-secondary fw-normal">
+                                                Pagi–Sore: {{ \App\Support\Fmt::rupiah($l->tarifPagiSore()) }} &bull; Malam: {{ \App\Support\Fmt::rupiah($l->tarifMalam()) }}
+                                            </div>
                                         </th>
                                     @endforeach
                                 </tr>
@@ -63,8 +65,17 @@
                                     </tr>
                                 @else
                                     @for ($jam = $jamBuka; $jam < $jamTutup; $jam++)
+                                        @php
+                                            $batasPub = \App\Services\BookingService::jamPergantian();
+                                            $isMalamPub = $jam >= $batasPub;
+                                        @endphp
                                         <tr>
-                                            <td class="text-nowrap fw-semibold">{{ \App\Support\Fmt::jam($jam) }} – {{ \App\Support\Fmt::jam($jam + 1) }}</td>
+                                            <td class="text-nowrap fw-semibold">
+                                                {{ \App\Support\Fmt::jam($jam) }} – {{ \App\Support\Fmt::jam($jam + 1) }}
+                                                <span class="badge ms-1 {{ $isMalamPub ? 'bg-warning text-dark' : 'bg-primary-subtle text-primary' }}" style="font-size:.66rem;">
+                                                    {{ $isMalamPub ? 'Malam' : 'Pagi–Sore' }}
+                                                </span>
+                                            </td>
                                             @foreach ($lapangan as $l)
                                                 @php $status = $grid[$l->id][$jam] ?? 'tersedia'; @endphp
                                                 <td>

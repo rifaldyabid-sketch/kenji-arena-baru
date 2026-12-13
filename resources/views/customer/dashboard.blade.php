@@ -46,12 +46,12 @@
                         @if ($l->alamat)
                             <div class="small text-secondary mb-3">{{ $l->alamat }}</div>
                         @endif
-                        <div class="mt-auto d-flex justify-content-between align-items-center pt-2 border-top">
-                            <div>
-                                <span class="fw-bold text-primary">{{ \App\Support\Fmt::rupiah($l->tarif_per_jam) }}</span>
-                                <span class="small text-secondary">/ jam</span>
+                        <div class="mt-auto d-flex justify-content-between align-items-center pt-2 border-top gap-2">
+                            <div class="small">
+                                <div>Pagi–Sore: <strong class="text-primary">{{ \App\Support\Fmt::rupiah($l->tarifPagiSore()) }}</strong>/jam</div>
+                                <div>Malam ({{ \App\Support\Fmt::jam($l->jamPergantianTarif()) }}): <strong class="text-dark">{{ \App\Support\Fmt::rupiah($l->tarifMalam()) }}</strong>/jam</div>
                             </div>
-                            <a href="{{ route('jadwal', ['lapangan_id' => $l->id]) }}#form-booking" class="btn btn-sm btn-success">Booking</a>
+                            <a href="{{ route('jadwal', ['lapangan_id' => $l->id]) }}#form-booking" class="btn btn-sm btn-success flex-shrink-0">Booking</a>
                         </div>
                     </div>
                 </div>

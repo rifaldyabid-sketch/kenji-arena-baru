@@ -53,13 +53,13 @@
                         <div class="row g-2">
                             <div class="col-6">
                                 <div class="mini-stat">
-                                    <div class="small text-secondary">Siang ({{ sprintf('%02d:00', \App\Services\BookingService::jamBuka()) }}–17:00)</div>
+                                    <div class="small text-secondary">Pagi–Sore ({{ sprintf('%02d:00', \App\Services\BookingService::jamBuka()) }}–{{ sprintf('%02d:00', $utama->jamPergantianTarif()) }})</div>
                                     <div class="fw-bold">{{ $ringkasan['siang']['kosong'] }} jam tersisa</div>
                                 </div>
                             </div>
                             <div class="col-6">
                                 <div class="mini-stat">
-                                    <div class="small text-secondary">Malam (17:00–{{ sprintf('%02d:00', \App\Services\BookingService::jamTutup()) }})</div>
+                                    <div class="small text-secondary">Malam ({{ sprintf('%02d:00', $utama->jamPergantianTarif()) }}–{{ sprintf('%02d:00', \App\Services\BookingService::jamTutup()) }})</div>
                                     <div class="fw-bold">{{ $ringkasan['malam']['kosong'] }} jam tersisa</div>
                                 </div>
                             </div>
@@ -205,9 +205,18 @@
                             @if ($l->alamat)
                                 <div class="small text-secondary mb-3">{{ $l->alamat }}</div>
                             @endif
-                            <div class="d-flex justify-content-between align-items-center">
-                                <span class="fw-bold" style="color: var(--hijau)">{{ \App\Support\Fmt::rupiah($l->tarif_per_jam) }} <span class="small text-secondary">/ jam</span></span>
-                                <a href="{{ auth()->check() ? route('jadwal', ['lapangan_id' => $l->id]).'#form-booking' : route('daftar') }}" class="btn btn-sm btn-kenji">Booking</a>
+                            <div class="d-flex justify-content-between align-items-end gap-2">
+                                <div class="small">
+                                    <div>
+                                        <span class="text-secondary">Pagi–Sore:</span>
+                                        <span class="fw-bold" style="color: var(--hijau)">{{ \App\Support\Fmt::rupiah($l->tarifPagiSore()) }}</span><span class="text-secondary">/jam</span>
+                                    </div>
+                                    <div>
+                                        <span class="text-secondary">Malam ({{ \App\Support\Fmt::jam($l->jamPergantianTarif()) }}):</span>
+                                        <span class="fw-bold text-white">{{ \App\Support\Fmt::rupiah($l->tarifMalam()) }}</span><span class="text-secondary">/jam</span>
+                                    </div>
+                                </div>
+                                <a href="{{ auth()->check() ? route('jadwal', ['lapangan_id' => $l->id]).'#form-booking' : route('daftar') }}" class="btn btn-sm btn-kenji flex-shrink-0">Booking</a>
                             </div>
                         </div>
                     </div>
@@ -237,7 +246,10 @@
                             @if ($l->alamat)
                                 <div class="small text-secondary mb-3">{{ $l->alamat }}</div>
                             @endif
-                            <div class="fw-bold" style="color: var(--hijau)">{{ \App\Support\Fmt::rupiah($l->tarif_per_jam) }} <span class="small text-secondary">/ jam</span></div>
+                            <div class="small">
+                                <div><span class="text-secondary">Pagi–Sore:</span> <span class="fw-bold" style="color: var(--hijau)">{{ \App\Support\Fmt::rupiah($l->tarifPagiSore()) }}</span> <span class="text-secondary">/ jam</span></div>
+                                <div><span class="text-secondary">Malam:</span> <span class="fw-bold text-white">{{ \App\Support\Fmt::rupiah($l->tarifMalam()) }}</span> <span class="text-secondary">/ jam</span></div>
+                            </div>
                             <div class="small text-secondary mt-2">Belum bisa dipesan. Pantau terus website ini.</div>
                         </div>
                     </div>

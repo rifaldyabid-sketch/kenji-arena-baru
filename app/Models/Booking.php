@@ -12,14 +12,16 @@ class Booking extends Model
 
     protected $fillable = [
         'kode', 'lapangan_id', 'member_id', 'langganan_id', 'nama_pelanggan', 'no_hp',
-        'tanggal', 'jam_mulai', 'jam_selesai', 'total', 'status',
-        'expires_at', 'expired_at', 'booking_status', 'payment_status', 'catatan_admin',
+        'tanggal', 'jam_mulai', 'jam_selesai', 'total',
+        'tarif_pagi_snapshot', 'tarif_malam_snapshot', 'jam_pergantian_snapshot', 'rincian_harga',
+        'status', 'expires_at', 'expired_at', 'booking_status', 'payment_status', 'catatan_admin',
     ];
 
     protected $casts = [
         'tanggal' => 'date',
         'expires_at' => 'datetime',
         'expired_at' => 'datetime',
+        'rincian_harga' => 'array',
     ];
 
     protected static function booted(): void

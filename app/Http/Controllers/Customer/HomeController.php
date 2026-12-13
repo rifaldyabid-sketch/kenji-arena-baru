@@ -175,8 +175,8 @@ class HomeController extends Controller
                 ]);
             }
 
-            // Total dihitung mutlak di server dari tarif database (anti manipulasi harga).
-            $totalServer = ($selesai - $mulai) * (int) $lapangan->tarif_per_jam;
+            // Total & rincian per jam dihitung mutlak di server berdasarkan tarif waktu dari database (anti manipulasi harga).
+            $pricing = BookingService::hitungRincianHarga($lapangan, $mulai, $selesai);
 
             return Booking::create([
                 'kode' => BookingService::buatKode(),
@@ -186,7 +186,11 @@ class HomeController extends Controller
                 'tanggal' => $tanggal,
                 'jam_mulai' => $mulai,
                 'jam_selesai' => $selesai,
-                'total' => $totalServer,
+                'total' => $pricing['total'],
+                'tarif_pagi_snapshot' => $pricing['tarif_pagi'],
+                'tarif_malam_snapshot' => $pricing['tarif_malam'],
+                'jam_pergantian_snapshot' => $pricing['jam_pergantian'],
+                'rincian_harga' => $pricing['rincian'],
                 'status' => 'menunggu',
                 'expires_at' => now()->addMinutes(Booking::HOLD_MINUTES),
                 'booking_status' => 'MENUNGGU',
