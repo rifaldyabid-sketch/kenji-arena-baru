@@ -112,10 +112,15 @@ class AuthController extends Controller
             return redirect()->route('login')->with('error', 'Sesi verifikasi OTP tidak ditemukan. Silakan login kembali.');
         }
 
-        $parts = explode('@', (string) $user->email);
-        $local = $parts[0] ?? '';
-        $domain = $parts[1] ?? '';
-        $masked = substr($local, 0, 2).str_repeat('*', max(2, strlen($local) - 2)).($domain ? '@'.$domain : '');
+        $email = (string) ($user->email ?? '');
+        if ($email !== '' && str_contains($email, '@')) {
+            $parts = explode('@', $email);
+            $local = $parts[0] ?? '';
+            $domain = $parts[1] ?? '';
+            $masked = substr($local, 0, 2).str_repeat('*', max(2, strlen($local) - 2)).($domain ? '@'.$domain : '');
+        } else {
+            $masked = (string) ($user->phone ?: '-');
+        }
 
         return view('auth.otp-verify', ['maskedEmail' => $masked]);
     }
@@ -138,16 +143,17 @@ class AuthController extends Controller
             return redirect()->route('login')->with('error', 'Sesi verifikasi OTP berakhir. Silakan login kembali.');
         }
 
+        $fallbackIdentity = (string) ($user->email ?: ($user->phone ?: $user->name));
         $result = OtpService::verify($user, (string) $request->input('code'), 'login_2fa');
         if (! $result['ok']) {
-            SecurityAuditService::logLogin($identitas ?: $user->email, 'otp_gagal', $user, $request, $result['message']);
+            SecurityAuditService::logLogin($identitas ?: $fallbackIdentity, 'otp_gagal', $user, $request, $result['message']);
 
             return back()->withErrors(['code' => $result['message']]);
         }
 
         $request->session()->forget(['pending_2fa_user_id', 'pending_2fa_identitas']);
 
-        return $this->completeLogin($request, $user, $identitas ?: $user->email);
+        return $this->completeLogin($request, $user, $identitas ?: $fallbackIdentity);
     }
 
     public function resendOtp(Request $request)
@@ -225,7 +231,6 @@ class AuthController extends Controller
 
         $data = $request->validate([
             'name' => 'required|string|max:100',
-            'email' => 'required|email|max:255|unique:users,email',
             'phone' => [
                 'required',
                 'string',
@@ -233,7 +238,7 @@ class AuthController extends Controller
                 function (string $attribute, mixed $value, \Closure $fail) {
                     $digits = $this->normalizePhone((string) $value);
                     if ($digits === '' || strlen($digits) < 8 || strlen($digits) > 15) {
-                        $fail('Format nomor WhatsApp tidak valid.');
+                        $fail('Format nomor HP / WhatsApp tidak valid.');
 
                         return;
                     }
@@ -243,7 +248,7 @@ class AuthController extends Controller
                         ->contains(fn (User $u) => $this->normalizePhone((string) $u->phone) === $digits);
 
                     if ($exists) {
-                        $fail('Nomor WhatsApp sudah terdaftar.');
+                        $fail('Nomor HP / WhatsApp sudah terdaftar.');
                     }
                 },
             ],
@@ -251,10 +256,7 @@ class AuthController extends Controller
             'syarat' => 'accepted',
         ], [
             'name.required' => 'Nama lengkap wajib diisi.',
-            'email.required' => 'Email wajib diisi.',
-            'email.email' => 'Format email tidak valid.',
-            'email.unique' => 'Email sudah terdaftar.',
-            'phone.required' => 'Nomor WhatsApp wajib diisi.',
+            'phone.required' => 'Nomor HP / WhatsApp wajib diisi.',
             'password.required' => 'Password wajib diisi.',
             'password.confirmed' => 'Konfirmasi password tidak cocok.',
             'password.min' => 'Password minimal 8 karakter.',
@@ -263,7 +265,7 @@ class AuthController extends Controller
 
         $user = User::create([
             'name' => trim($data['name']),
-            'email' => strtolower(trim($data['email'])),
+            'email' => null,
             'phone' => trim($data['phone']),
             'password' => $data['password'],
             'role' => 'pelanggan',

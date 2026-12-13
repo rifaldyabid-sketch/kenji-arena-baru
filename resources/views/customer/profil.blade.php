@@ -18,8 +18,8 @@
             <input type="text" id="phone" name="phone" class="form-control" value="{{ old('phone', $user->phone) }}" required maxlength="20">
         </div>
         <div class="col-12">
-            <label class="form-label" for="email">Email</label>
-            <input type="email" id="email" name="email" class="form-control" value="{{ old('email', $user->email) }}" required maxlength="255">
+            <label class="form-label" for="email">Email (Opsional)</label>
+            <input type="email" id="email" name="email" class="form-control" value="{{ old('email', $user->email) }}" maxlength="255" placeholder="Kosongkan jika hanya memakai No. HP">
         </div>
 
         <hr class="my-2">

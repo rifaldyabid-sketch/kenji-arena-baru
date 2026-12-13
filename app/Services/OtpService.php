@@ -38,11 +38,13 @@ class OtpService
             'created_at' => now(),
         ]);
 
-        try {
-            $user->notify(new SecurityOtpNotification($plainCode, self::EXPIRY_MINUTES));
-        } catch (\Throwable $e) {
-            // Jangan crash jika SMTP belum dikonfigurasi; catat error transport tanpa membocorkan OTP.
-            Log::warning('Pengiriman email OTP gagal: '.$e->getMessage(), ['user_id' => $user->id]);
+        if (! empty($user->email)) {
+            try {
+                $user->notify(new SecurityOtpNotification($plainCode, self::EXPIRY_MINUTES));
+            } catch (\Throwable $e) {
+                // Jangan crash jika SMTP belum dikonfigurasi; catat error transport tanpa membocorkan OTP.
+                Log::warning('Pengiriman email OTP gagal: '.$e->getMessage(), ['user_id' => $user->id]);
+            }
         }
 
         return $plainCode;

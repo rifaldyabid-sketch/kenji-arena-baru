@@ -52,7 +52,7 @@ class UserDashboardController extends Controller
 
         $data = $request->validate([
             'name' => 'required|string|max:100',
-            'email' => ['required', 'email', 'max:255', Rule::unique('users', 'email')->ignore($user->id)],
+            'email' => ['nullable', 'email', 'max:255', Rule::unique('users', 'email')->ignore($user->id)],
             'phone' => [
                 'required',
                 'string',
@@ -87,7 +87,7 @@ class UserDashboardController extends Controller
 
         $update = [
             'name' => trim($data['name']),
-            'email' => strtolower(trim($data['email'])),
+            'email' => filled($data['email'] ?? null) ? strtolower(trim($data['email'])) : null,
             'phone' => trim($data['phone']),
         ];
 

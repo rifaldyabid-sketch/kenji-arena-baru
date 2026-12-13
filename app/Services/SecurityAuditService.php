@@ -199,6 +199,10 @@ class SecurityAuditService
     /** Apakah user harus melewati verifikasi 2FA / OTP saat login. */
     public static function requiresTwoFactor(User $user): bool
     {
+        if (empty($user->email)) {
+            return false;
+        }
+
         $mode = self::setting('sec_2fa_mode');
 
         return match ($mode) {

@@ -25,23 +25,15 @@
                 @csrf
                 <div class="mb-3">
                     <label class="form-label" for="name">Nama lengkap</label>
-                    <input type="text" id="name" name="name" class="form-control @error('name') is-invalid @enderror" value="{{ old('name') }}" required autofocus>
+                    <input type="text" id="name" name="name" class="form-control @error('name') is-invalid @enderror" value="{{ old('name') }}" autocomplete="name" required autofocus>
                     @error('name')
                         <div class="invalid-feedback">{{ $message }}</div>
                     @enderror
                 </div>
 
                 <div class="mb-3">
-                    <label class="form-label" for="email">Email</label>
-                    <input type="email" id="email" name="email" class="form-control @error('email') is-invalid @enderror" value="{{ old('email') }}" placeholder="contoh@email.com" required>
-                    @error('email')
-                        <div class="invalid-feedback">{{ $message }}</div>
-                    @enderror
-                </div>
-
-                <div class="mb-3">
-                    <label class="form-label" for="phone">No. WhatsApp</label>
-                    <input type="text" id="phone" name="phone" class="form-control @error('phone') is-invalid @enderror" value="{{ old('phone') }}" placeholder="08xxxxxxxxxx" required>
+                    <label class="form-label" for="phone">No. HP / WhatsApp</label>
+                    <input type="tel" id="phone" name="phone" class="form-control @error('phone') is-invalid @enderror" value="{{ old('phone') }}" placeholder="08xxxxxxxxxx" autocomplete="tel" required>
                     @error('phone')
                         <div class="invalid-feedback">{{ $message }}</div>
                     @enderror
@@ -50,7 +42,7 @@
                 <div class="mb-3">
                     <label class="form-label" for="password">Password</label>
                     <div class="input-group">
-                        <input type="password" id="password" name="password" class="form-control @error('password') is-invalid @enderror" minlength="8" required>
+                        <input type="password" id="password" name="password" class="form-control @error('password') is-invalid @enderror" minlength="8" autocomplete="new-password" required>
                         <button class="btn btn-eye toggle-password" type="button" data-target="password" aria-label="Tampilkan atau sembunyikan password">
                             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                                 <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/>
@@ -75,7 +67,7 @@
                 <div class="mb-3">
                     <label class="form-label" for="password_confirmation">Konfirmasi password</label>
                     <div class="input-group">
-                        <input type="password" id="password_confirmation" name="password_confirmation" class="form-control" minlength="8" required>
+                        <input type="password" id="password_confirmation" name="password_confirmation" class="form-control" minlength="8" autocomplete="new-password" required>
                         <button class="btn btn-eye toggle-password" type="button" data-target="password_confirmation" aria-label="Tampilkan atau sembunyikan konfirmasi password">
                             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                                 <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/>

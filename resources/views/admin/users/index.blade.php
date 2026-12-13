@@ -70,7 +70,7 @@
                                 <div class="small text-secondary">{{ '@' . $u->username }}</div>
                             @endif
                         </td>
-                        <td>{{ $u->email }}</td>
+                        <td>{{ $u->email ?: '-' }}</td>
                         <td class="text-nowrap">{{ $u->phone ?: '-' }}</td>
                         <td>
                             <span class="badge {{ $u->badgeRoleClass() }} text-uppercase">
@@ -219,12 +219,12 @@
                     <input type="text" id="add_name" name="name" class="form-control" required maxlength="100">
                 </div>
                 <div class="col-md-6">
-                    <label class="form-label" for="add_email">Email</label>
-                    <input type="email" id="add_email" name="email" class="form-control" required maxlength="255">
+                    <label class="form-label" for="add_email">Email (Opsional utk Pelanggan)</label>
+                    <input type="email" id="add_email" name="email" class="form-control" maxlength="255">
                 </div>
                 <div class="col-md-6">
                     <label class="form-label" for="add_phone">No. WhatsApp</label>
-                    <input type="text" id="add_phone" name="phone" class="form-control" maxlength="20">
+                    <input type="text" id="add_phone" name="phone" class="form-control" maxlength="20" placeholder="08xxxxxxxxxx">
                 </div>
                 <div class="col-md-6">
                     <label class="form-label" for="add_role">Peran</label>
@@ -289,8 +289,8 @@
                         <input type="text" id="edit_username_{{ $u->id }}" name="username" class="form-control" value="{{ $u->username }}" maxlength="60" placeholder="Opsional">
                     </div>
                     <div class="col-md-6">
-                        <label class="form-label" for="edit_email_{{ $u->id }}">Email</label>
-                        <input type="email" id="edit_email_{{ $u->id }}" name="email" class="form-control" value="{{ $u->email }}" required maxlength="255">
+                        <label class="form-label" for="edit_email_{{ $u->id }}">Email {{ $u->isPelanggan() ? '(Opsional)' : '' }}</label>
+                        <input type="email" id="edit_email_{{ $u->id }}" name="email" class="form-control" value="{{ $u->email }}" {{ $u->isPelanggan() ? '' : 'required' }} maxlength="255">
                     </div>
                     <div class="col-md-6">
                         <label class="form-label" for="edit_phone_{{ $u->id }}">No. WhatsApp</label>

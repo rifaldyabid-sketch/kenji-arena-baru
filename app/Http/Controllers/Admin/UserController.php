@@ -66,7 +66,7 @@ class UserController extends Controller
         $created = User::create([
             'name' => trim($data['name']),
             'username' => filled($data['username'] ?? null) ? strtolower(trim($data['username'])) : null,
-            'email' => strtolower(trim($data['email'])),
+            'email' => filled($data['email'] ?? null) ? strtolower(trim($data['email'])) : null,
             'phone' => filled($data['phone'] ?? null) ? trim($data['phone']) : null,
             'role' => $data['role'],
             'lapangan_id' => $lapanganId,
@@ -105,7 +105,7 @@ class UserController extends Controller
         $update = [
             'name' => trim($data['name']),
             'username' => filled($data['username'] ?? null) ? strtolower(trim($data['username'])) : null,
-            'email' => strtolower(trim($data['email'])),
+            'email' => filled($data['email'] ?? null) ? strtolower(trim($data['email'])) : null,
             'phone' => filled($data['phone'] ?? null) ? trim($data['phone']) : null,
             'role' => $data['role'],
             'lapangan_id' => $lapanganId,
@@ -199,6 +199,7 @@ class UserController extends Controller
     private function validateUser(Request $request, ?User $user = null): array
     {
         $isOperational = in_array($request->input('role'), User::OPERATIONAL_ADMIN_ROLES, true);
+        $isAdminRole = in_array($request->input('role'), User::ADMIN_ROLES, true);
         $requireConfirmed = $request->input('form_mode') === 'admin_create';
 
         $passwordRules = $user
@@ -215,8 +216,13 @@ class UserController extends Controller
                 'regex:/^[a-zA-Z0-9._-]+$/',
                 Rule::unique('users', 'username')->ignore($user?->id)->whereNull('deleted_at'),
             ],
-            'email' => ['required', 'email', 'max:255', Rule::unique('users', 'email')->ignore($user?->id)->whereNull('deleted_at')],
-            'phone' => 'nullable|string|max:20',
+            'email' => [
+                $isAdminRole ? 'required' : 'nullable',
+                'email',
+                'max:255',
+                Rule::unique('users', 'email')->ignore($user?->id)->whereNull('deleted_at'),
+            ],
+            'phone' => [$isAdminRole ? 'nullable' : 'required_without:email', 'nullable', 'string', 'max:20'],
             'role' => 'required|in:admin,super_admin,admin_1,admin_2,pelanggan',
             'lapangan_id' => $isOperational ? 'required|integer|exists:lapangan,id' : 'nullable|integer|exists:lapangan,id',
             'is_active' => 'nullable|boolean',

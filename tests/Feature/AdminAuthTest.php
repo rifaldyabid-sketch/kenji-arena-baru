@@ -94,9 +94,13 @@ class AdminAuthTest extends TestCase
 
     public function test_register_creates_pelanggan_logs_in_and_redirects_home(): void
     {
+        $this->get(route('daftar'))
+            ->assertOk()
+            ->assertDontSee('name="email"', false)
+            ->assertSee('No. HP / WhatsApp');
+
         $response = $this->post(route('daftar.proses'), [
             'name' => 'Andi Wijaya',
-            'email' => 'andi@example.com',
             'phone' => '085211223344',
             'password' => 'Password123!',
             'password_confirmation' => 'Password123!',
@@ -107,9 +111,25 @@ class AdminAuthTest extends TestCase
         $this->assertAuthenticated();
         $this->assertSame('pelanggan', auth()->user()->role);
         $this->assertDatabaseHas('users', [
-            'email' => 'andi@example.com',
+            'phone' => '085211223344',
+            'email' => null,
             'role' => 'pelanggan',
         ]);
+
+        // Logout lalu coba daftar nomor HP yang sama (harus ditolak), dan login kembali pakai No. HP
+        $this->post(route('logout'))->assertRedirect(route('beranda'));
+        $this->post(route('daftar.proses'), [
+            'name' => 'Duplikat HP',
+            'phone' => '+6285211223344',
+            'password' => 'Password123!',
+            'password_confirmation' => 'Password123!',
+            'syarat' => '1',
+        ])->assertSessionHasErrors('phone');
+
+        $this->post(route('login.proses'), [
+            'identitas' => '085211223344',
+            'password' => 'Password123!',
+        ])->assertRedirect(route('user.dashboard'));
     }
 
     public function test_pelanggan_cannot_access_admin_routes_and_authenticated_users_redirect_from_login(): void
@@ -203,6 +223,13 @@ class AdminAuthTest extends TestCase
 
     public function test_guest_is_directed_to_register_before_booking_and_entering_user_dashboard(): void
     {
+        \App\Models\Lapangan::create([
+            'nama' => 'Lapangan Utama Uji',
+            'tarif_per_jam' => 100000,
+            'status' => 'aktif',
+            'segera_hadir' => false,
+        ]);
+
         // Tamu pada halaman beranda diarahkan ke halaman daftar untuk tombol pesan/booking
         $this->get(route('beranda'))
             ->assertOk()
@@ -215,10 +242,9 @@ class AdminAuthTest extends TestCase
 
         $this->post(route('booking.simpan'), [])->assertRedirect(route('daftar'));
 
-        // Setelah mendaftar akun, pengguna langsung masuk ke Dashboard Pengguna dan bisa membuka jadwal booking
+        // Setelah mendaftar akun hanya dengan No. HP, pengguna langsung masuk ke Dashboard Pengguna dan bisa membuka jadwal booking
         $this->post(route('daftar.proses'), [
             'name' => 'Pengguna Baru Booking',
-            'email' => 'baru.booking@example.com',
             'phone' => '081377776666',
             'password' => 'Password123!',
             'password_confirmation' => 'Password123!',
