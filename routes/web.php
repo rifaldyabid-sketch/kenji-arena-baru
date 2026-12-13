@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Admin\ArsipLaporanController;
 use App\Http\Controllers\Admin\BookingController;
 use App\Http\Controllers\Admin\ChatController as AdminChatController;
 use App\Http\Controllers\Admin\DashboardController;
@@ -106,6 +107,16 @@ Route::prefix('admin')->name('admin.')->middleware('admin')->group(function () {
     Route::get('rekapan/cetak', [RekapanController::class, 'cetak'])->name('rekapan.cetak');
     Route::get('rekapan/export-pdf', [RekapanController::class, 'exportPdf'])->name('rekapan.pdf');
     Route::get('rekapan/export-excel', [RekapanController::class, 'exportExcel'])->name('rekapan.excel');
+
+    Route::get('arsip-laporan', [ArsipLaporanController::class, 'index'])->name('arsip.index');
+    Route::post('arsip-laporan', [ArsipLaporanController::class, 'store'])->name('arsip.store');
+    Route::get('arsip-laporan/unduh-periode', [ArsipLaporanController::class, 'downloadPeriod'])->name('arsip.download-period');
+    Route::get('arsip-laporan/{arsip}', [ArsipLaporanController::class, 'show'])->whereNumber('arsip')->name('arsip.show');
+    Route::post('arsip-laporan/{arsip}/perbarui', [ArsipLaporanController::class, 'refresh'])->whereNumber('arsip')->name('arsip.refresh');
+    Route::post('arsip-laporan/{arsip}/sahkan', [ArsipLaporanController::class, 'finalize'])->whereNumber('arsip')->name('arsip.finalize');
+    Route::get('arsip-laporan/{arsip}/cetak', [ArsipLaporanController::class, 'cetak'])->whereNumber('arsip')->name('arsip.cetak');
+    Route::get('arsip-laporan/{arsip}/pdf', [ArsipLaporanController::class, 'exportPdf'])->whereNumber('arsip')->name('arsip.pdf');
+    Route::get('arsip-laporan/{arsip}/excel', [ArsipLaporanController::class, 'exportExcel'])->whereNumber('arsip')->name('arsip.excel');
 
     Route::get('pembayaran', [PembayaranController::class, 'index'])->name('pembayaran.index');
     Route::put('pembayaran/pengaturan', [PembayaranController::class, 'updatePengaturan'])->name('pembayaran.pengaturan');

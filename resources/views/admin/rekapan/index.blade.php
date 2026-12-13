@@ -29,6 +29,9 @@
         @endif
     </div>
     <div class="d-flex flex-wrap gap-2">
+        <a href="{{ route('admin.arsip.index', array_filter(['lapangan_id' => $filters['lapangan_id'], 'tahun' => $filters['tahun'], 'bulan' => $filters['bulan']])) }}" class="btn btn-sm btn-primary fw-semibold">
+            Arsip Laporan
+        </a>
         <a href="{{ route('admin.rekapan.cetak', $exportParams) }}" target="_blank" rel="noopener" class="btn btn-sm btn-outline-dark">
             Cetak Laporan
         </a>
@@ -38,9 +41,11 @@
         <a href="{{ route('admin.rekapan.excel', $exportParams) }}" class="btn btn-sm btn-success">
             Export Excel
         </a>
-        <a href="{{ route('admin.rekapan.reset.form', ['bulan' => $filters['bulan'], 'tahun' => $filters['tahun']]) }}" class="btn btn-sm btn-outline-danger">
-            Reset Arsip
-        </a>
+        @if (auth()->user()?->isSuperAdmin())
+            <a href="{{ route('admin.rekapan.reset.form', ['bulan' => $filters['bulan'], 'tahun' => $filters['tahun']]) }}" class="btn btn-sm btn-outline-danger">
+                Reset Arsip
+            </a>
+        @endif
     </div>
 </div>
 
