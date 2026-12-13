@@ -2014,7 +2014,7 @@ input[type="date"] {
     will-change: transform;
 }
 body.has-3d-bg {
-    background: #04070f !important;
+    background: #05120d !important;
 }
 body.has-3d-bg .promo-bar,
 body.has-3d-bg .site-nav,
@@ -2024,32 +2024,32 @@ body.has-3d-bg .site-footer {
     z-index: 2;
 }
 body.has-3d-bg .hero.hero-photo {
-    background: radial-gradient(circle at 75% 32%, rgba(20, 102, 214, .10), transparent 52%),
-                linear-gradient(95deg, rgba(4, 7, 15, .74) 0%, rgba(4, 7, 15, .44) 48%, rgba(4, 7, 15, .14) 100%) !important;
+    background: radial-gradient(circle at 75% 32%, rgba(34, 197, 94, .08), transparent 55%),
+                linear-gradient(95deg, rgba(4, 10, 8, .72) 0%, rgba(4, 10, 8, .38) 46%, rgba(4, 10, 8, .10) 100%) !important;
 }
 body.has-3d-bg .section {
-    background: rgba(4, 8, 18, .34) !important;
+    background: rgba(4, 12, 9, .30) !important;
 }
 body.has-3d-bg .card-kenji {
-    background: rgba(7, 15, 32, .78) !important;
+    background: rgba(7, 15, 30, .78) !important;
     backdrop-filter: blur(10px);
     -webkit-backdrop-filter: blur(10px);
-    border-color: rgba(37, 133, 255, .36);
+    border-color: rgba(56, 189, 248, .28);
 }
 body.has-3d-bg .site-footer {
-    background: rgba(4, 7, 15, .86) !important;
+    background: rgba(4, 10, 8, .88) !important;
 }
 
 @media (max-width: 767.98px) {
     body.has-3d-bg .hero.hero-photo {
-        background: radial-gradient(circle at 50% 28%, rgba(20, 102, 214, .12), transparent 58%),
-                    linear-gradient(180deg, rgba(4, 7, 15, .52) 0%, rgba(4, 7, 15, .24) 48%, rgba(4, 7, 15, .48) 100%) !important;
+        background: radial-gradient(circle at 50% 28%, rgba(34, 197, 94, .10), transparent 58%),
+                    linear-gradient(180deg, rgba(4, 10, 8, .48) 0%, rgba(4, 10, 8, .20) 48%, rgba(4, 10, 8, .45) 100%) !important;
     }
     body.has-3d-bg .section {
-        background: rgba(4, 8, 18, .28) !important;
+        background: rgba(4, 12, 9, .24) !important;
     }
     body.has-3d-bg .card-kenji {
-        background: rgba(7, 15, 32, .74) !important;
+        background: rgba(7, 15, 30, .74) !important;
         backdrop-filter: blur(6px);
         -webkit-backdrop-filter: blur(6px);
     }
