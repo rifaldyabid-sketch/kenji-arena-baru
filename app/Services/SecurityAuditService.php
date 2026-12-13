@@ -199,7 +199,7 @@ class SecurityAuditService
     /** Apakah user harus melewati verifikasi 2FA / OTP saat login. */
     public static function requiresTwoFactor(User $user): bool
     {
-        if (empty($user->email)) {
+        if (! $user->hasRealEmail()) {
             return false;
         }
 

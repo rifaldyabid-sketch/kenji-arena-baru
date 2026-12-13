@@ -7,7 +7,9 @@ use App\Http\Middleware\EnforceSessionTimeout;
 use App\Models\Lapangan;
 use App\Models\User;
 use App\Services\SecurityAuditService;
+use Illuminate\Database\QueryException;
 use Illuminate\Http\Request;
+use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Rules\Password;
 
@@ -63,7 +65,7 @@ class UserController extends Controller
         $lapanganId = $isOperational ? (int) $data['lapangan_id'] : null;
         $isActive = array_key_exists('is_active', $data) ? (bool) $data['is_active'] : true;
 
-        $created = User::create([
+        $payload = [
             'name' => trim($data['name']),
             'username' => filled($data['username'] ?? null) ? strtolower(trim($data['username'])) : null,
             'email' => filled($data['email'] ?? null) ? strtolower(trim($data['email'])) : null,
@@ -72,7 +74,20 @@ class UserController extends Controller
             'lapangan_id' => $lapanganId,
             'is_active' => $isActive,
             'password' => $data['password'],
-        ]);
+        ];
+
+        try {
+            $created = User::create($payload);
+        } catch (QueryException $e) {
+            $msg = strtolower($e->getMessage());
+            if ($payload['email'] !== null || ! str_contains($msg, 'email') || (! str_contains($msg, 'cannot be null') && ! str_contains($msg, 'not null'))) {
+                throw $e;
+            }
+
+            $digits = preg_replace('/[^0-9]/', '', (string) ($payload['phone'] ?? '')) ?: Str::lower(Str::random(8));
+            $payload['email'] = 'hp.'.$digits.'.'.Str::lower(Str::random(4)).User::INTERNAL_NO_EMAIL_DOMAIN;
+            $created = User::create($payload);
+        }
 
         SecurityAuditService::logAudit(
             'user_tambah',

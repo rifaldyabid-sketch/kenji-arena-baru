@@ -7,11 +7,13 @@ use App\Http\Middleware\EnforceSessionTimeout;
 use App\Models\User;
 use App\Services\OtpService;
 use App\Services\SecurityAuditService;
+use Illuminate\Database\QueryException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\RateLimiter;
+use Illuminate\Support\Str;
 use Illuminate\Validation\Rules\Password;
 
 class AuthController extends Controller
@@ -254,7 +256,7 @@ class AuthController extends Controller
             'syarat.accepted' => 'Anda harus menyetujui syarat dan ketentuan.',
         ]);
 
-        $user = User::create([
+        $payload = [
             'name' => trim($data['name']),
             'email' => null,
             'phone' => trim($data['phone']),
@@ -263,7 +265,19 @@ class AuthController extends Controller
             'is_active' => true,
             'last_login_at' => now(),
             'last_login_ip' => $request->ip(),
-        ]);
+        ];
+
+        try {
+            $user = User::create($payload);
+        } catch (QueryException $e) {
+            if (! $this->isEmailNotNullException($e)) {
+                throw $e;
+            }
+
+            // Fallback otomatis jika kolom users.email di database hosting belum dimigrasi menjadi NULLABLE
+            $payload['email'] = $this->generateNoEmailPlaceholder($data['phone']);
+            $user = User::create($payload);
+        }
 
         SecurityAuditService::logAudit('register', 'Registrasi akun pelanggan baru', $user, $request);
 
@@ -300,7 +314,12 @@ class AuthController extends Controller
     private function findUserByIdentity(string $identitas, ?string $password = null): ?User
     {
         if (filter_var($identitas, FILTER_VALIDATE_EMAIL) !== false) {
-            return User::whereRaw('LOWER(email) = ?', [strtolower($identitas)])->first();
+            $lower = strtolower($identitas);
+            if (str_ends_with($lower, User::INTERNAL_NO_EMAIL_DOMAIN)) {
+                return null;
+            }
+
+            return User::whereRaw('LOWER(email) = ?', [$lower])->first();
         }
 
         $byUsername = User::whereNotNull('username')
@@ -311,7 +330,7 @@ class AuthController extends Controller
         }
 
         $targetDigits = $this->normalizePhone($identitas);
-        if ($targetDigits !== '') {
+        if ($targetDigits !== '' && strlen($targetDigits) >= 6 && ! preg_match('/[a-zA-Z]/', $identitas)) {
             $byPhone = User::whereNotNull('phone')
                 ->get()
                 ->first(fn (User $u) => $this->normalizePhone((string) $u->phone) === $targetDigits);
@@ -320,7 +339,7 @@ class AuthController extends Controller
             }
         }
 
-        $byName = User::whereRaw('LOWER(name) = ?', [strtolower(trim($identitas))])->get();
+        $byName = User::whereRaw('LOWER(TRIM(name)) = ?', [strtolower(trim($identitas))])->get();
         if ($byName->isEmpty()) {
             return null;
         }
@@ -333,6 +352,31 @@ class AuthController extends Controller
         }
 
         return $byName->first();
+    }
+
+    private function isEmailNotNullException(QueryException $e): bool
+    {
+        $msg = strtolower($e->getMessage());
+
+        return str_contains($msg, 'email')
+            && (str_contains($msg, 'cannot be null') || str_contains($msg, 'not null'));
+    }
+
+    private function generateNoEmailPlaceholder(string $phone): string
+    {
+        $digits = $this->normalizePhone($phone);
+        $base = $digits !== '' ? 'hp.'.$digits : 'hp.'.Str::lower(Str::random(8));
+        $candidate = $base.User::INTERNAL_NO_EMAIL_DOMAIN;
+
+        if (! User::withTrashed()->where('email', $candidate)->exists()) {
+            return $candidate;
+        }
+
+        do {
+            $candidate = $base.'.'.Str::lower(Str::random(4)).User::INTERNAL_NO_EMAIL_DOMAIN;
+        } while (User::withTrashed()->where('email', $candidate)->exists());
+
+        return $candidate;
     }
 
     private function normalizePhone(string $value): string

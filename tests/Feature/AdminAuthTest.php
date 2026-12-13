@@ -431,4 +431,62 @@ class AdminAuthTest extends TestCase
 
         $this->assertGuest();
     }
+
+    public function test_registered_customer_can_login_with_name_or_phone_and_appears_in_admin_users(): void
+    {
+        $admin = User::create([
+            'name' => 'Super Admin Utama',
+            'email' => 'super.utama@kenjiarena.test',
+            'phone' => '081200001111',
+            'password' => 'Admin12345!',
+            'role' => 'super_admin',
+            'is_active' => true,
+        ]);
+
+        // 1. Daftar akun baru hanya dengan Nama Lengkap + No. HP (tanpa email)
+        $this->post(route('daftar.proses'), [
+            'name' => 'pengguna',
+            'phone' => '081299998888',
+            'password' => 'pengguna123',
+            'password_confirmation' => 'pengguna123',
+            'syarat' => '1',
+        ])->assertRedirect(route('user.dashboard'));
+
+        $this->assertDatabaseHas('users', [
+            'name' => 'pengguna',
+            'phone' => '081299998888',
+            'role' => 'pelanggan',
+            'is_active' => 1,
+        ]);
+
+        // 2. Logout lalu login ulang menggunakan Nama Lengkap
+        $this->post(route('logout'))->assertRedirect(route('beranda'));
+        $this->assertGuest();
+
+        $this->post(route('login.proses'), [
+            'identitas' => 'pengguna',
+            'password' => 'pengguna123',
+        ])->assertRedirect(route('user.dashboard'));
+
+        $this->assertAuthenticated();
+
+        // 3. Logout lalu login ulang menggunakan No. WhatsApp
+        $this->post(route('logout'))->assertRedirect(route('beranda'));
+        $this->assertGuest();
+
+        $this->post(route('login.proses'), [
+            'identitas' => '081299998888',
+            'password' => 'pengguna123',
+        ])->assertRedirect(route('user.dashboard'));
+
+        $this->assertAuthenticated();
+        $this->post(route('logout'));
+
+        // 4. Pastikan akun baru langsung tampil di Admin -> Kelola Pengguna
+        $this->actingAs($admin)
+            ->get(route('admin.users.index'))
+            ->assertOk()
+            ->assertSee('pengguna')
+            ->assertSee('081299998888');
+    }
 }

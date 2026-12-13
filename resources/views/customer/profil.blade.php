@@ -19,7 +19,7 @@
         </div>
         <div class="col-12">
             <label class="form-label" for="email">Email (Opsional)</label>
-            <input type="email" id="email" name="email" class="form-control" value="{{ old('email', $user->email) }}" maxlength="255" placeholder="Kosongkan jika hanya memakai No. HP">
+            <input type="email" id="email" name="email" class="form-control" value="{{ old('email', $user->displayEmail()) }}" maxlength="255" placeholder="Kosongkan jika hanya memakai No. HP">
         </div>
 
         <hr class="my-2">

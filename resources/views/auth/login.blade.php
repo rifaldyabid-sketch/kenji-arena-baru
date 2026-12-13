@@ -38,7 +38,7 @@
                         <label class="form-label mb-0" for="password">Password</label>
                         <a href="{{ route('admin.password.request') }}" class="small text-decoration-none">Lupa password?</a>
                     </div>
-                    <div class="input-group">
+                    <div class="input-group has-validation">
                         <input type="password" id="password" name="password" class="form-control @error('password') is-invalid @enderror" required>
                         <button class="btn btn-eye toggle-password" type="button" data-target="password" aria-label="Tampilkan atau sembunyikan password">
                             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">

@@ -70,7 +70,7 @@
                                 <div class="small text-secondary">{{ '@' . $u->username }}</div>
                             @endif
                         </td>
-                        <td>{{ $u->email ?: '-' }}</td>
+                        <td>{{ $u->displayEmail() ?: '-' }}</td>
                         <td class="text-nowrap">{{ $u->phone ?: '-' }}</td>
                         <td>
                             <span class="badge {{ $u->badgeRoleClass() }} text-uppercase">
@@ -290,7 +290,7 @@
                     </div>
                     <div class="col-md-6">
                         <label class="form-label" for="edit_email_{{ $u->id }}">Email {{ $u->isPelanggan() ? '(Opsional)' : '' }}</label>
-                        <input type="email" id="edit_email_{{ $u->id }}" name="email" class="form-control" value="{{ $u->email }}" {{ $u->isPelanggan() ? '' : 'required' }} maxlength="255">
+                        <input type="email" id="edit_email_{{ $u->id }}" name="email" class="form-control" value="{{ $u->displayEmail() }}" {{ $u->isPelanggan() ? '' : 'required' }} maxlength="255">
                     </div>
                     <div class="col-md-6">
                         <label class="form-label" for="edit_phone_{{ $u->id }}">No. WhatsApp</label>

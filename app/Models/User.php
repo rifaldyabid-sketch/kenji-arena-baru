@@ -19,6 +19,7 @@ class User extends Authenticatable
     public const ROLE_ADMIN_1 = 'admin_1';
     public const ROLE_ADMIN_2 = 'admin_2';
     public const ROLE_PELANGGAN = 'pelanggan';
+    public const INTERNAL_NO_EMAIL_DOMAIN = '@noemail.kenjiarena.local';
 
     public const ADMIN_ROLES = ['admin', 'super_admin', 'admin_1', 'admin_2'];
     public const OPERATIONAL_ADMIN_ROLES = ['admin_1', 'admin_2'];
@@ -55,6 +56,18 @@ class User extends Authenticatable
     public function isActive(): bool
     {
         return $this->is_active !== false;
+    }
+
+    public function hasRealEmail(): bool
+    {
+        $email = trim((string) ($this->email ?? ''));
+
+        return $email !== '' && ! str_ends_with(strtolower($email), self::INTERNAL_NO_EMAIL_DOMAIN);
+    }
+
+    public function displayEmail(): ?string
+    {
+        return $this->hasRealEmail() ? (string) $this->email : null;
     }
 
     public function hasPermission(string $permission): bool

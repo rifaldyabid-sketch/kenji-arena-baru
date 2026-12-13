@@ -21,6 +21,17 @@
                 <div class="alert alert-warning py-2 px-3 small mb-3">{{ session('info') }}</div>
             @endif
 
+            @if ($errors->any())
+                <div class="alert alert-danger py-2 px-3 small mb-3">
+                    <div class="fw-semibold mb-1">Pendaftaran belum berhasil:</div>
+                    <ul class="mb-0 ps-3">
+                        @foreach ($errors->all() as $err)
+                            <li>{{ $err }}</li>
+                        @endforeach
+                    </ul>
+                </div>
+            @endif
+
             <form method="POST" action="{{ route('daftar.proses') }}" id="form-daftar">
                 @csrf
                 <div class="mb-3">
@@ -41,7 +52,7 @@
 
                 <div class="mb-3">
                     <label class="form-label" for="password">Password</label>
-                    <div class="input-group">
+                    <div class="input-group has-validation">
                         <input type="password" id="password" name="password" class="form-control @error('password') is-invalid @enderror" minlength="8" autocomplete="new-password" required>
                         <button class="btn btn-eye toggle-password" type="button" data-target="password" aria-label="Tampilkan atau sembunyikan password">
                             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -66,7 +77,7 @@
 
                 <div class="mb-3">
                     <label class="form-label" for="password_confirmation">Konfirmasi password</label>
-                    <div class="input-group">
+                    <div class="input-group has-validation">
                         <input type="password" id="password_confirmation" name="password_confirmation" class="form-control" minlength="8" autocomplete="new-password" required>
                         <button class="btn btn-eye toggle-password" type="button" data-target="password_confirmation" aria-label="Tampilkan atau sembunyikan konfirmasi password">
                             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
