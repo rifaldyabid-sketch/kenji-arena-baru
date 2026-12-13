@@ -50,9 +50,11 @@
             <h2 class="h5 fw-bold mb-0">Tarif Sewa Lapangan Berlaku</h2>
             <div class="small text-secondary">Tarif dihitung otomatis berdasarkan jam Pagi–Sore dan Malam.</div>
         </div>
-        <a href="{{ route('admin.harga.index') }}" class="btn btn-sm btn-outline-primary fw-semibold">
-            {{ auth()->user()->isSuperAdmin() ? 'Kelola Pengaturan Harga' : 'Lihat Detail Harga' }}
-        </a>
+        @if (auth()->user()->isSuperAdmin())
+            <a href="{{ route('admin.lapangan.index') }}" class="btn btn-sm btn-outline-primary fw-semibold">
+                Kelola Tarif di Lapangan
+            </a>
+        @endif
     </div>
     <div class="row g-3">
         @foreach ($lapanganTarif as $lt)

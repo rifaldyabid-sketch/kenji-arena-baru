@@ -37,7 +37,6 @@
                             ['admin.pemesanan.index', 'Kelola pemesanan & pembayaran', 'Pemesanan & Pembayaran'],
                             ['admin.rekapan.index', 'Laporan pendapatan', 'Laporan Pendapatan'],
                             ['admin.lapangan.index', 'Kelola lapangan', 'Lapangan'],
-                            ['admin.harga.index', 'Pengaturan harga sewa & jam', 'Pengaturan Harga'],
                             ['admin.jadwal.index', 'Jadwal & tutup lapangan', 'Jadwal'],
                             ['admin.peraturan.index', 'Kelola peraturan lapangan', 'Peraturan'],
                             ['admin.event.index', 'Kelola event & turnamen', 'Event'],
@@ -51,7 +50,6 @@
                             ['admin.dashboard', 'Dashboard', 'Dashboard'],
                             ['admin.pemesanan.index', 'Kelola pemesanan & pembayaran', 'Pemesanan & Pembayaran'],
                             ['admin.rekapan.index', 'Laporan pendapatan', 'Laporan Pendapatan'],
-                            ['admin.harga.index', 'Lihat tarif lapangan', 'Harga Lapangan'],
                         ];
                 @endphp
                 @php
