@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Booking;
 use App\Models\Event;
 use App\Models\Galeri;
+use App\Models\GalleryAlbum;
 use App\Models\HomeSlide;
 use App\Models\Lapangan;
 use App\Models\Setting;
@@ -66,23 +67,62 @@ class HomeController extends Controller
             ->header('Pragma', 'no-cache');
     }
 
-    /** Halaman Galeri Foto publik (foto pemain, event/turnamen, & lapangan). */
+    /** Halaman Galeri Folder Album publik (hanya menampilkan album aktif). */
     public function galeri(Request $request)
     {
-        $kategori = $request->query('kategori');
+        GalleryAlbum::ensureDefaults();
 
-        $daftar = Schema::hasTable('galeris')
-            ? Galeri::query()
-                ->when($kategori && array_key_exists($kategori, Galeri::KATEGORI), fn ($q) => $q->where('kategori', $kategori))
-                ->latest()
-                ->paginate(12)
-                ->withQueryString()
+        $kategori = $request->query('kategori');
+        $cari = trim((string) $request->query('cari', ''));
+        $urut = (string) $request->query('urut', 'urutan');
+
+        $albums = Schema::hasTable('gallery_albums')
+            ? GalleryAlbum::query()
+                ->where('is_active', true)
+                ->withCount('photos')
+                ->with(['photos' => fn ($q) => $q->limit(3)])
+                ->when($kategori && array_key_exists($kategori, GalleryAlbum::KATEGORI), fn ($q) => $q->where('kategori', $kategori))
+                ->when($cari !== '', function ($q) use ($cari) {
+                    $term = '%'.$cari.'%';
+                    $q->where(function ($sub) use ($term) {
+                        $sub->where('nama', 'like', $term)
+                            ->orWhere('deskripsi', 'like', $term);
+                    });
+                })
+                ->when($urut === 'terbaru', fn ($q) => $q->orderByDesc('created_at')->orderByDesc('id'))
+                ->when($urut === 'terlama', fn ($q) => $q->orderBy('created_at')->orderBy('id'))
+                ->when(! in_array($urut, ['terbaru', 'terlama'], true), fn ($q) => $q->orderBy('urutan')->orderByDesc('id'))
+                ->get()
             : collect();
 
         return view('customer.galeri', [
-            'daftar' => $daftar,
+            'albums' => $albums,
             'kategoriAktif' => $kategori,
-            'kategoriList' => Galeri::KATEGORI,
+            'cari' => $cari,
+            'urut' => $urut,
+            'kategoriList' => GalleryAlbum::KATEGORI,
+        ]);
+    }
+
+    /** Halaman Detail Isi Folder Album Foto publik. */
+    public function galeriAlbum(GalleryAlbum $album)
+    {
+        abort_unless($album->is_active, 404);
+
+        $photos = $album->photos()->paginate(24)->withQueryString();
+        $totalPhotos = $album->photos()->count();
+        $otherAlbums = GalleryAlbum::where('is_active', true)
+            ->whereKeyNot($album->id)
+            ->withCount('photos')
+            ->orderBy('urutan')
+            ->orderByDesc('id')
+            ->get();
+
+        return view('customer.galeri-album', [
+            'album' => $album,
+            'photos' => $photos,
+            'totalPhotos' => $totalPhotos,
+            'otherAlbums' => $otherAlbums,
         ]);
     }
 

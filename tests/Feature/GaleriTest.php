@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\Galeri;
+use App\Models\GalleryAlbum;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
@@ -13,15 +14,22 @@ class GaleriTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_admin_can_crud_galeri_and_public_can_view_by_category(): void
+    public function test_gallery_album_folders_multi_upload_lightbox_visibility_and_rbac(): void
     {
         Storage::fake('public');
 
-        $admin = User::create([
-            'name' => 'Admin Galeri',
+        $superAdmin = User::create([
+            'name' => 'Super Admin Galeri',
             'email' => 'galeri@kenjiarena.test',
             'password' => 'admin12345',
-            'role' => 'admin',
+            'role' => User::ROLE_SUPER_ADMIN,
+        ]);
+
+        $admin1 = User::create([
+            'name' => 'Admin 1 Operasional',
+            'email' => 'admin1.galeri@kenjiarena.test',
+            'password' => 'Password123!',
+            'role' => User::ROLE_ADMIN_1,
         ]);
 
         $pelanggan = User::create([
@@ -31,76 +39,113 @@ class GaleriTest extends TestCase
             'role' => 'pelanggan',
         ]);
 
-        // Pelanggan dilarang akses halaman admin galeri
-        $this->actingAs($pelanggan)
-            ->get(route('admin.galeri.index'))
-            ->assertRedirect();
-        $this->actingAs($pelanggan)
-            ->getJson(route('admin.galeri.index'))
-            ->assertStatus(403);
+        // 12. Admin selain Admin Utama (Admin 1) & Pelanggan dilarang mengelola galeri
+        $this->actingAs($pelanggan)->getJson(route('admin.galeri.index'))->assertStatus(403);
+        $this->actingAs($admin1)->getJson(route('admin.galeri.index'))->assertStatus(403);
+        $this->actingAs($admin1)->postJson(route('admin.galeri.album.store'), [
+            'nama' => 'Album Ilegal',
+            'kategori' => 'pemain',
+        ])->assertStatus(403);
 
-        // 1. Admin mengunggah foto pemain & foto event
-        $this->actingAs($admin)
-            ->post(route('admin.galeri.store'), [
-                'judul' => 'Skuad Futsal Pedekik',
-                'kategori' => 'pemain',
-                'tanggal' => now()->toDateString(),
-                'keterangan' => 'Foto bersama usai tanding malam.',
-                'foto' => UploadedFile::fake()->image('pemain.jpg'),
-            ])
-            ->assertRedirect()
-            ->assertSessionHas('sukses');
+        // 1. Admin Utama membuat 2 album baru (1 dengan sampul eksplisit)
+        $this->actingAs($superAdmin)->post(route('admin.galeri.album.store'), [
+            'nama' => 'Turnamen Kenji Cup 2026',
+            'kategori' => 'event',
+            'deskripsi' => 'Dokumentasi lengkap final Kenji Cup.',
+            'urutan' => 1,
+            'is_active' => '1',
+            'cover_photo' => UploadedFile::fake()->image('cover-cup.jpg', 400, 300),
+        ])->assertRedirect()->assertSessionHas('sukses');
 
-        $this->actingAs($admin)
-            ->post(route('admin.galeri.store'), [
-                'judul' => 'Final Kenji Cup 2026',
-                'kategori' => 'event',
-                'tanggal' => now()->toDateString(),
-                'keterangan' => 'Penyerahan piala juara 1.',
-                'foto' => UploadedFile::fake()->image('event.jpg'),
-            ])
-            ->assertRedirect()
-            ->assertSessionHas('sukses');
+        $this->actingAs($superAdmin)->post(route('admin.galeri.album.store'), [
+            'nama' => 'Skuad Pemain Malam',
+            'kategori' => 'pemain',
+            'deskripsi' => 'Album foto pemain sesi malam.',
+            'urutan' => 2,
+            'is_active' => '1',
+        ])->assertRedirect()->assertSessionHas('sukses');
 
-        $this->assertDatabaseCount('galeris', 2);
+        $albumEvent = GalleryAlbum::where('nama', 'Turnamen Kenji Cup 2026')->firstOrFail();
+        $albumPemain = GalleryAlbum::where('nama', 'Skuad Pemain Malam')->firstOrFail();
+        Storage::disk('public')->assertExists($albumEvent->cover_photo);
 
-        $fotoPemain = Galeri::where('kategori', 'pemain')->firstOrFail();
-        Storage::disk('public')->assertExists($fotoPemain->foto);
+        // 2 & 3. Admin mengunggah banyak foto sekaligus (multi-upload) ke album tujuan yang benar
+        $this->actingAs($superAdmin)->post(route('admin.galeri.photos.store'), [
+            'album_id' => $albumEvent->id,
+            'judul' => 'Momen Final',
+            'keterangan' => 'Suasana lapangan final',
+            'tanggal' => now()->toDateString(),
+            'fotos' => [
+                UploadedFile::fake()->image('final1.jpg', 300, 200),
+                UploadedFile::fake()->image('final2.jpg', 300, 200),
+                UploadedFile::fake()->image('final3.jpg', 300, 200),
+            ],
+        ])->assertRedirect()->assertSessionHas('sukses');
 
-        // 2. Publik melihat galeri melalui halaman /galeri (tidak ditampilkan di Beranda) & filter kategori
+        $this->actingAs($superAdmin)->post(route('admin.galeri.photos.store'), [
+            'album_id' => $albumPemain->id,
+            'judul' => 'Tim Pedekik FC',
+            'fotos' => [
+                UploadedFile::fake()->image('tim1.jpg', 300, 200),
+            ],
+        ])->assertRedirect()->assertSessionHas('sukses');
+
+        $this->assertSame(3, $albumEvent->photos()->count());
+        $this->assertSame(1, $albumPemain->photos()->count());
+
+        // 4. Halaman utama /galeri menampilkan folder album (bukan langsung semua foto individual) + cover + filter + pencarian
         auth()->logout();
-        $this->get(route('beranda'))
-            ->assertOk()
-            ->assertSee('Galeri')
-            ->assertDontSee('Lihat Semua Galeri');
-
         $this->get(route('galeri.index'))
             ->assertOk()
-            ->assertSee('Skuad Futsal Pedekik')
-            ->assertSee('Final Kenji Cup 2026');
+            ->assertSee('Turnamen Kenji Cup 2026')
+            ->assertSee('3 Foto')
+            ->assertSee($albumEvent->coverUrl(), false)
+            ->assertDontSee('Momen Final #1');
 
-        $this->get(route('galeri.index', ['kategori' => 'event']))
+        $this->get(route('galeri.index', ['kategori' => 'event', 'cari' => 'Kenji Cup', 'urut' => 'terbaru']))
             ->assertOk()
-            ->assertSee('Final Kenji Cup 2026')
-            ->assertDontSee('Skuad Futsal Pedekik');
+            ->assertSee('Turnamen Kenji Cup 2026')
+            ->assertDontSee('Skuad Pemain Malam');
 
-        // 3. Admin mengedit & menghapus foto
-        $this->actingAs($admin)
-            ->put(route('admin.galeri.update', $fotoPemain), [
-                'judul' => 'Skuad Futsal Pedekik Updated',
-                'kategori' => 'pemain',
-                'keterangan' => 'Keterangan diperbarui',
-            ])
+        // 5, 6, 7, 8, 9. Pengunjung membuka folder album -> seluruh foto album tampil + lightbox + breadcrumb + tombol kembali
+        $this->get(route('galeri.show', $albumEvent))
+            ->assertOk()
+            ->assertSee('Turnamen Kenji Cup 2026')
+            ->assertSee('Momen Final #1')
+            ->assertSee('Momen Final #2')
+            ->assertSee('Momen Final #3')
+            ->assertDontSee('Tim Pedekik FC')
+            ->assertSee('Kembali ke Semua Album')
+            ->assertSee('kenji-lightbox')
+            ->assertSee('1 dari 3');
+
+        // 10. Foto tetap tersimpan setelah refresh / login ulang
+        $this->actingAs($superAdmin)->get(route('galeri.show', $albumEvent))
+            ->assertOk()
+            ->assertSee('Momen Final #1');
+
+        // 11. Album yang dinonaktifkan tidak tampil di publik dan 404 saat diakses langsung
+        $this->actingAs($superAdmin)->post(route('admin.galeri.album.toggle', $albumPemain))
             ->assertRedirect();
+        $this->assertFalse($albumPemain->fresh()->is_active);
 
-        $this->assertSame('Skuad Futsal Pedekik Updated', $fotoPemain->fresh()->judul);
+        auth()->logout();
+        $this->flushSession();
+        $this->get(route('galeri.index'))->assertOk()->assertDontSee('Skuad Pemain Malam');
+        $this->get(route('galeri.show', $albumPemain))->assertStatus(404);
 
-        $oldPath = $fotoPemain->foto;
-        $this->actingAs($admin)
-            ->delete(route('admin.galeri.destroy', $fotoPemain))
-            ->assertRedirect();
+        // Hapus album -> seluruh file foto & sampul ikut terhapus bersih dari storage
+        $pathsToDelete = $albumEvent->photos()->pluck('foto')->all();
+        $coverPath = $albumEvent->cover_photo;
 
-        $this->assertDatabaseCount('galeris', 1);
-        Storage::disk('public')->assertMissing($oldPath);
+        $this->actingAs($superAdmin)->delete(route('admin.galeri.album.destroy', $albumEvent))
+            ->assertRedirect(route('admin.galeri.index'));
+
+        $this->assertDatabaseMissing('gallery_albums', ['id' => $albumEvent->id]);
+        $this->assertSame(0, Galeri::where('album_id', $albumEvent->id)->count());
+        Storage::disk('public')->assertMissing($coverPath);
+        foreach ($pathsToDelete as $p) {
+            Storage::disk('public')->assertMissing($p);
+        }
     }
 }

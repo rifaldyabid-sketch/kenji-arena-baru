@@ -39,6 +39,7 @@ Route::post('/status/bukti', [HomeController::class, 'uploadBukti'])->middleware
 
 Route::get('/event', [CustomerEventController::class, 'index'])->name('event.index');
 Route::get('/galeri', [HomeController::class, 'galeri'])->name('galeri.index');
+Route::get('/galeri/{album:slug}', [HomeController::class, 'galeriAlbum'])->name('galeri.show');
 Route::get('/peraturan', [HomeController::class, 'peraturan'])->name('peraturan.index');
 Route::get('/media/{folder}/{filename}', [HomeController::class, 'media'])
     ->where('folder', 'lapangan|galeri|qris|background|event|events|slider')
@@ -170,6 +171,12 @@ Route::prefix('admin')->name('admin.')->middleware('admin')->group(function () {
         Route::get('peraturan', [PengaturanController::class, 'peraturan'])->name('peraturan.index');
         Route::put('peraturan', [PengaturanController::class, 'updatePeraturan'])->name('peraturan.update');
 
+        Route::post('galeri/album', [AdminGaleriController::class, 'storeAlbum'])->name('galeri.album.store');
+        Route::put('galeri/album/{album:id}', [AdminGaleriController::class, 'updateAlbum'])->name('galeri.album.update');
+        Route::post('galeri/album/{album:id}/toggle', [AdminGaleriController::class, 'toggleAlbum'])->name('galeri.album.toggle');
+        Route::delete('galeri/album/{album:id}', [AdminGaleriController::class, 'destroyAlbum'])->name('galeri.album.destroy');
+        Route::post('galeri/photos', [AdminGaleriController::class, 'storePhotos'])->name('galeri.photos.store');
+        Route::post('galeri/{galeri}/cover', [AdminGaleriController::class, 'setCover'])->name('galeri.photo.cover');
         Route::resource('galeri', AdminGaleriController::class)->only(['index', 'store', 'update', 'destroy']);
         Route::get('slider', [SliderController::class, 'index'])->name('slider.index');
         Route::put('slider/{slide}', [SliderController::class, 'update'])->name('slider.update');
