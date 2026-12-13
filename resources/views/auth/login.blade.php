@@ -26,8 +26,8 @@
             <form method="POST" action="{{ route('login.proses') }}" id="form-login">
                 @csrf
                 <div class="mb-3">
-                    <label class="form-label" for="identitas">Email atau No. WhatsApp</label>
-                    <input type="text" id="identitas" name="identitas" class="form-control @error('identitas') is-invalid @enderror" value="{{ old('identitas') }}" placeholder="contoh@email.com atau 08xxxxxxxxxx" required autofocus>
+                    <label class="form-label" for="identitas">Nama Lengkap atau No. WhatsApp</label>
+                    <input type="text" id="identitas" name="identitas" class="form-control @error('identitas') is-invalid @enderror" value="{{ old('identitas') }}" placeholder="Nama lengkap atau 08xxxxxxxxxx" required autofocus>
                     @error('identitas')
                         <div class="invalid-feedback">{{ $message }}</div>
                     @enderror

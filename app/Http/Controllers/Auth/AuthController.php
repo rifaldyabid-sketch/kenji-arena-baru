@@ -31,22 +31,13 @@ class AuthController extends Controller
             'identitas' => [
                 'required',
                 'string',
+                'min:2',
                 'max:255',
-                function (string $attribute, mixed $value, \Closure $fail) {
-                    $trimmed = trim((string) $value);
-                    $isEmail = filter_var($trimmed, FILTER_VALIDATE_EMAIL) !== false;
-                    $digits = $this->normalizePhone($trimmed);
-                    $isPhone = $digits !== '' && strlen($digits) >= 8 && strlen($digits) <= 15;
-                    $isUsername = preg_match('/^[a-zA-Z0-9._-]{3,60}$/', $trimmed) === 1;
-
-                    if (! $isEmail && ! $isPhone && ! $isUsername) {
-                        $fail('Masukkan format email, username, atau nomor WhatsApp yang valid.');
-                    }
-                },
             ],
             'password' => 'required|string',
         ], [
-            'identitas.required' => 'Email atau nomor WhatsApp wajib diisi.',
+            'identitas.required' => 'Nama lengkap atau nomor WhatsApp wajib diisi.',
+            'identitas.min' => 'Masukkan nama lengkap atau nomor WhatsApp yang valid.',
             'password.required' => 'Password wajib diisi.',
         ]);
 
@@ -65,7 +56,7 @@ class AuthController extends Controller
                 ->onlyInput('identitas');
         }
 
-        $user = $this->findUserByIdentity($identitas);
+        $user = $this->findUserByIdentity($identitas, $data['password']);
 
         if (! $user || ! Hash::check($data['password'], $user->password)) {
             RateLimiter::hit($key, $lockoutMinutes * 60);
@@ -76,7 +67,7 @@ class AuthController extends Controller
             ]);
 
             return back()
-                ->withErrors(['identitas' => 'Email/No. WhatsApp atau password salah.'])
+                ->withErrors(['identitas' => 'Nama lengkap/No. WhatsApp atau password salah.'])
                 ->onlyInput('identitas');
         }
 
@@ -306,7 +297,7 @@ class AuthController extends Controller
             ->header('Pragma', 'no-cache');
     }
 
-    private function findUserByIdentity(string $identitas): ?User
+    private function findUserByIdentity(string $identitas, ?string $password = null): ?User
     {
         if (filter_var($identitas, FILTER_VALIDATE_EMAIL) !== false) {
             return User::whereRaw('LOWER(email) = ?', [strtolower($identitas)])->first();
@@ -320,14 +311,28 @@ class AuthController extends Controller
         }
 
         $targetDigits = $this->normalizePhone($identitas);
+        if ($targetDigits !== '') {
+            $byPhone = User::whereNotNull('phone')
+                ->get()
+                ->first(fn (User $u) => $this->normalizePhone((string) $u->phone) === $targetDigits);
+            if ($byPhone) {
+                return $byPhone;
+            }
+        }
 
-        if ($targetDigits === '') {
+        $byName = User::whereRaw('LOWER(name) = ?', [strtolower(trim($identitas))])->get();
+        if ($byName->isEmpty()) {
             return null;
         }
 
-        return User::whereNotNull('phone')
-            ->get()
-            ->first(fn (User $u) => $this->normalizePhone((string) $u->phone) === $targetDigits);
+        if ($password !== null && $byName->count() > 1) {
+            $matched = $byName->first(fn (User $u) => Hash::check($password, $u->password));
+            if ($matched) {
+                return $matched;
+            }
+        }
+
+        return $byName->first();
     }
 
     private function normalizePhone(string $value): string

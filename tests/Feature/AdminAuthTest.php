@@ -21,7 +21,7 @@ class AdminAuthTest extends TestCase
         $response->assertStatus(200)
             ->assertSee('LOGIN')
             ->assertSee('KENJI ARENA')
-            ->assertSee('Email atau No. WhatsApp')
+            ->assertSee('Nama Lengkap atau No. WhatsApp')
             ->assertSee('Lupa password?')
             ->assertSee('Daftar sekarang')
             ->assertSee(route('daftar'));
@@ -128,6 +128,13 @@ class AdminAuthTest extends TestCase
 
         $this->post(route('login.proses'), [
             'identitas' => '085211223344',
+            'password' => 'Password123!',
+        ])->assertRedirect(route('user.dashboard'));
+
+        // Login juga bisa memakai Nama Lengkap
+        $this->post(route('logout'))->assertRedirect(route('beranda'));
+        $this->post(route('login.proses'), [
+            'identitas' => 'Andi Wijaya',
             'password' => 'Password123!',
         ])->assertRedirect(route('user.dashboard'));
     }
