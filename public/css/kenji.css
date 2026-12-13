@@ -2025,31 +2025,81 @@ body.has-3d-bg .site-footer {
 }
 body.has-3d-bg .hero.hero-photo {
     background: radial-gradient(circle at 75% 32%, rgba(56, 189, 248, .08), transparent 55%),
-                linear-gradient(95deg, rgba(6, 14, 28, .76) 0%, rgba(6, 14, 28, .44) 48%, rgba(6, 14, 28, .16) 100%) !important;
+                linear-gradient(95deg, rgba(6, 14, 28, .82) 0%, rgba(6, 14, 28, .52) 50%, rgba(6, 14, 28, .22) 100%) !important;
 }
 body.has-3d-bg .section {
-    background: rgba(6, 14, 28, .36) !important;
+    background: rgba(5, 12, 24, .52) !important;
 }
 body.has-3d-bg .card-kenji {
-    background: rgba(7, 16, 32, .80) !important;
-    backdrop-filter: blur(10px);
-    -webkit-backdrop-filter: blur(10px);
-    border-color: rgba(56, 189, 248, .32);
+    background: rgba(7, 16, 32, .84) !important;
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    border-color: rgba(56, 189, 248, .35);
 }
 body.has-3d-bg .site-footer {
-    background: rgba(6, 14, 28, .88) !important;
+    background: rgba(5, 11, 22, .92) !important;
+    color: #dbe7f8;
+}
+
+/* High-contrast typography & controls over 3D stadium background */
+body.has-3d-bg .text-secondary,
+body.has-3d-bg .text-muted {
+    color: #dce7f7 !important;
+}
+body.has-3d-bg .hero .lead,
+body.has-3d-bg .section > .container > p,
+body.has-3d-bg .section > .container > div > p,
+body.has-3d-bg .section > .container > div > div > p {
+    color: #e6eefb !important;
+    text-shadow: 0 2px 10px rgba(4, 10, 22, .85);
+}
+body.has-3d-bg .section-title,
+body.has-3d-bg .hero h1 {
+    text-shadow: 0 3px 16px rgba(4, 10, 22, .85);
+}
+body.has-3d-bg .text-success {
+    color: #4ade80 !important;
+}
+body.has-3d-bg .btn-outline-light {
+    background: rgba(7, 16, 32, .65);
+    border-color: rgba(255, 255, 255, .42);
+    color: #f8fafc;
+}
+body.has-3d-bg .btn-outline-light:hover {
+    background: #f8fafc;
+    color: #071324;
+}
+body.has-3d-bg .btn-outline-success {
+    background: rgba(6, 26, 18, .68);
+    border-color: #4ade80;
+    color: #4ade80;
+}
+body.has-3d-bg .btn-outline-success:hover {
+    background: #22c55e;
+    border-color: #22c55e;
+    color: #04130a;
+}
+body.has-3d-bg .form-control,
+body.has-3d-bg .form-select {
+    color: #f8fafc;
+    background-color: rgba(7, 16, 32, .82);
+    border-color: rgba(148, 163, 184, .4);
+}
+body.has-3d-bg .form-control::placeholder {
+    color: #b6c6de !important;
+    opacity: 1;
 }
 
 @media (max-width: 767.98px) {
     body.has-3d-bg .hero.hero-photo {
         background: radial-gradient(circle at 50% 28%, rgba(56, 189, 248, .10), transparent 58%),
-                    linear-gradient(180deg, rgba(6, 14, 28, .54) 0%, rgba(6, 14, 28, .26) 48%, rgba(6, 14, 28, .50) 100%) !important;
+                    linear-gradient(180deg, rgba(6, 14, 28, .62) 0%, rgba(6, 14, 28, .36) 48%, rgba(6, 14, 28, .58) 100%) !important;
     }
     body.has-3d-bg .section {
-        background: rgba(6, 14, 28, .30) !important;
+        background: rgba(5, 12, 24, .46) !important;
     }
     body.has-3d-bg .card-kenji {
-        background: rgba(7, 16, 32, .76) !important;
+        background: rgba(7, 16, 32, .82) !important;
         backdrop-filter: blur(6px);
         -webkit-backdrop-filter: blur(6px);
     }

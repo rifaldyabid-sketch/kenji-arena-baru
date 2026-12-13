@@ -333,6 +333,7 @@
         <div class="row g-4 align-items-center">
             {{-- Kolom Kiri: Info Kunjungan, Alamat & Tombol Buka Google Maps (tanpa Jam Buka) --}}
             <div class="col-lg-5">
+                <div class="card-kenji p-4">
                 <div class="small text-uppercase fw-semibold mb-1" style="color: #60a5fa; letter-spacing: .08em;">Kunjungan</div>
                 <h2 class="section-title mb-3">Lokasi <span>Kenji Arena</span></h2>
 
@@ -357,14 +358,14 @@
                 </p>
 
                 @if ($site->get('telepon'))
-                    <div class="border-top border-secondary border-opacity-25 pt-3 mb-4 d-flex justify-content-between align-items-center gap-2 small">
+                    <div class="border-top border-light border-opacity-25 pt-3 mb-4 d-flex justify-content-between align-items-center gap-2 small">
                         <span class="text-secondary">WhatsApp Admin</span>
                         @if ($waLokasiUrl)
                             <a href="{{ $waLokasiUrl }}" target="_blank" rel="noopener noreferrer" class="fw-semibold text-success text-decoration-none">
                                 {{ $site->get('telepon') }}
                             </a>
                         @else
-                            <span class="fw-semibold">{{ $site->get('telepon') }}</span>
+                            <span class="fw-semibold text-white">{{ $site->get('telepon') }}</span>
                         @endif
                     </div>
                 @endif
@@ -390,6 +391,7 @@
                             Hubungi Admin (WA)
                         </a>
                     @endif
+                </div>
                 </div>
             </div>
 
