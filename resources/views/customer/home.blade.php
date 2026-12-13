@@ -1,9 +1,5 @@
 @extends('layouts.customer')
 
-@section('bg3d')
-<canvas id="kenji-3d-canvas" aria-hidden="true"></canvas>
-@endsection
-
 @section('konten')
 
 {{-- ============ HERO + LIVE STATUS & AUTOMATIC SLIDER ============ --}}
@@ -418,8 +414,6 @@
 @endsection
 
 @push('skrip')
-<script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
-<script src="{{ asset('js/kenji-3d-bg.js') }}?v={{ filemtime(public_path('js/kenji-3d-bg.js')) }}"></script>
 <script src="{{ asset('js/home-slider.js') }}?v={{ filemtime(public_path('js/home-slider.js')) }}"></script>
 <script>
 document.addEventListener('DOMContentLoaded', function () {

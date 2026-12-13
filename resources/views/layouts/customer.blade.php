@@ -24,6 +24,7 @@
 <script>
 (function(){try{if(sessionStorage.getItem('kenji_pt_active')==='1'){var o=document.getElementById('kenji-page-transition');if(o)o.classList.add('is-covering');}}catch(e){}})();
 </script>
+<canvas id="kenji-3d-canvas" aria-hidden="true"></canvas>
 @yield('bg3d')
 
 <div class="promo-bar">
@@ -112,6 +113,8 @@
     </div>
 </footer>
 
+<script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
+<script src="{{ asset('js/kenji-3d-bg.js') }}?v={{ filemtime(public_path('js/kenji-3d-bg.js')) }}"></script>
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/gsap.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/ScrollTrigger.min.js"></script>
