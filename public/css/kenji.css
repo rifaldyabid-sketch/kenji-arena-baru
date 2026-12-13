@@ -2014,7 +2014,7 @@ input[type="date"] {
     will-change: transform;
 }
 body.has-3d-bg {
-    background: #05120d !important;
+    background: #071324 !important;
 }
 body.has-3d-bg .promo-bar,
 body.has-3d-bg .site-nav,
@@ -2024,32 +2024,32 @@ body.has-3d-bg .site-footer {
     z-index: 2;
 }
 body.has-3d-bg .hero.hero-photo {
-    background: radial-gradient(circle at 75% 32%, rgba(34, 197, 94, .08), transparent 55%),
-                linear-gradient(95deg, rgba(4, 10, 8, .72) 0%, rgba(4, 10, 8, .38) 46%, rgba(4, 10, 8, .10) 100%) !important;
+    background: radial-gradient(circle at 75% 32%, rgba(56, 189, 248, .08), transparent 55%),
+                linear-gradient(95deg, rgba(6, 14, 28, .76) 0%, rgba(6, 14, 28, .44) 48%, rgba(6, 14, 28, .16) 100%) !important;
 }
 body.has-3d-bg .section {
-    background: rgba(4, 12, 9, .30) !important;
+    background: rgba(6, 14, 28, .36) !important;
 }
 body.has-3d-bg .card-kenji {
-    background: rgba(7, 15, 30, .78) !important;
+    background: rgba(7, 16, 32, .80) !important;
     backdrop-filter: blur(10px);
     -webkit-backdrop-filter: blur(10px);
-    border-color: rgba(56, 189, 248, .28);
+    border-color: rgba(56, 189, 248, .32);
 }
 body.has-3d-bg .site-footer {
-    background: rgba(4, 10, 8, .88) !important;
+    background: rgba(6, 14, 28, .88) !important;
 }
 
 @media (max-width: 767.98px) {
     body.has-3d-bg .hero.hero-photo {
-        background: radial-gradient(circle at 50% 28%, rgba(34, 197, 94, .10), transparent 58%),
-                    linear-gradient(180deg, rgba(4, 10, 8, .48) 0%, rgba(4, 10, 8, .20) 48%, rgba(4, 10, 8, .45) 100%) !important;
+        background: radial-gradient(circle at 50% 28%, rgba(56, 189, 248, .10), transparent 58%),
+                    linear-gradient(180deg, rgba(6, 14, 28, .54) 0%, rgba(6, 14, 28, .26) 48%, rgba(6, 14, 28, .50) 100%) !important;
     }
     body.has-3d-bg .section {
-        background: rgba(4, 12, 9, .24) !important;
+        background: rgba(6, 14, 28, .30) !important;
     }
     body.has-3d-bg .card-kenji {
-        background: rgba(7, 15, 30, .74) !important;
+        background: rgba(7, 16, 32, .76) !important;
         backdrop-filter: blur(6px);
         -webkit-backdrop-filter: blur(6px);
     }
