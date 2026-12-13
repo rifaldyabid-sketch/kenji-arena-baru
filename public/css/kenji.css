@@ -2024,32 +2024,32 @@ body.has-3d-bg .site-footer {
     z-index: 2;
 }
 body.has-3d-bg .hero.hero-photo {
-    background: radial-gradient(circle at 20% 20%, rgba(20, 102, 214, .22), transparent 55%),
-                linear-gradient(180deg, rgba(4, 7, 15, .58) 0%, rgba(4, 7, 15, .42) 60%, rgba(4, 7, 15, .62) 100%) !important;
+    background: radial-gradient(circle at 75% 32%, rgba(20, 102, 214, .10), transparent 52%),
+                linear-gradient(95deg, rgba(4, 7, 15, .74) 0%, rgba(4, 7, 15, .44) 48%, rgba(4, 7, 15, .14) 100%) !important;
 }
 body.has-3d-bg .section {
-    background: rgba(4, 8, 18, .48) !important;
+    background: rgba(4, 8, 18, .34) !important;
 }
 body.has-3d-bg .card-kenji {
-    background: rgba(7, 15, 32, .80) !important;
+    background: rgba(7, 15, 32, .78) !important;
     backdrop-filter: blur(10px);
     -webkit-backdrop-filter: blur(10px);
-    border-color: rgba(20, 102, 214, .34);
+    border-color: rgba(37, 133, 255, .36);
 }
 body.has-3d-bg .site-footer {
-    background: rgba(4, 7, 15, .88) !important;
+    background: rgba(4, 7, 15, .86) !important;
 }
 
 @media (max-width: 767.98px) {
     body.has-3d-bg .hero.hero-photo {
-        background: radial-gradient(circle at 50% 18%, rgba(20, 102, 214, .24), transparent 60%),
-                    linear-gradient(180deg, rgba(4, 7, 15, .48) 0%, rgba(4, 7, 15, .34) 55%, rgba(4, 7, 15, .56) 100%) !important;
+        background: radial-gradient(circle at 50% 28%, rgba(20, 102, 214, .12), transparent 58%),
+                    linear-gradient(180deg, rgba(4, 7, 15, .52) 0%, rgba(4, 7, 15, .24) 48%, rgba(4, 7, 15, .48) 100%) !important;
     }
     body.has-3d-bg .section {
-        background: rgba(4, 8, 18, .40) !important;
+        background: rgba(4, 8, 18, .28) !important;
     }
     body.has-3d-bg .card-kenji {
-        background: rgba(7, 15, 32, .76) !important;
+        background: rgba(7, 15, 32, .74) !important;
         backdrop-filter: blur(6px);
         -webkit-backdrop-filter: blur(6px);
     }
