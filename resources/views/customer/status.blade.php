@@ -5,21 +5,23 @@
 
 @section('konten')
 <div style="max-width: 920px">
-    <form method="GET" action="{{ route('status') }}" class="admin-card mb-4">
-        <div class="row g-3 align-items-end">
-            <div class="col-md-5">
-                <label class="form-label" for="kode">Kode booking</label>
-                <input type="text" id="kode" name="kode" class="form-control text-uppercase" value="{{ request('kode') }}" placeholder="KA-XXXXXX" required>
+    @if (! $booking)
+        <form method="GET" action="{{ route('status') }}" class="admin-card mb-4">
+            <div class="row g-3 align-items-end">
+                <div class="col-md-5">
+                    <label class="form-label" for="kode">Kode booking</label>
+                    <input type="text" id="kode" name="kode" class="form-control text-uppercase" value="{{ request('kode') }}" placeholder="KA-XXXXXX" required>
+                </div>
+                <div class="col-md-4">
+                    <label class="form-label" for="no_hp_cek">Nomor HP</label>
+                    <input type="text" id="no_hp_cek" name="no_hp" class="form-control" value="{{ request('no_hp', auth()->user()->phone ?? '') }}" required>
+                </div>
+                <div class="col-md-3">
+                    <button class="btn btn-success w-100">Cek Status</button>
+                </div>
             </div>
-            <div class="col-md-4">
-                <label class="form-label" for="no_hp_cek">Nomor HP</label>
-                <input type="text" id="no_hp_cek" name="no_hp" class="form-control" value="{{ request('no_hp', auth()->user()->phone ?? '') }}" required>
-            </div>
-            <div class="col-md-3">
-                <button class="btn btn-success w-100">Cek Status</button>
-            </div>
-        </div>
-    </form>
+        </form>
+    @endif
 
     @if ($gagal)
         <div class="alert alert-danger">Kode booking atau nomor HP tidak cocok.</div>
@@ -56,74 +58,7 @@
             $statusBayarLabel = $booking->labelStatusPembayaran();
         @endphp
 
-        {{-- Kartu Konfirmasi Booking & Wajib Hubungi Admin WhatsApp --}}
-        @if ($booking->status === 'menunggu' && ! $booking->isExpired())
-            <div class="admin-card mb-4 border-2 border-primary" id="booking-wa-confirm-card" style="background: linear-gradient(135deg, #f8fbff 0%, #eef5ff 100%);">
-                <div class="d-flex justify-content-between align-items-start flex-wrap gap-2 mb-2">
-                    <div>
-                        <span class="badge bg-warning text-dark text-uppercase fw-bold mb-2">MENUNGGU KONFIRMASI ADMIN</span>
-                        <h2 class="h4 fw-bold text-dark mb-1">BOOKING BERHASIL DIBUAT!</h2>
-                    </div>
-                    <span class="badge bg-primary-subtle text-primary border fs-6">{{ $booking->kode }}</span>
-                </div>
-                <p class="text-secondary mb-3">
-                    Terima kasih telah melakukan pemesanan di {{ $site->get('nama_brand', 'Kenji Arena') }}. Silakan hubungi Admin melalui WhatsApp untuk mengonfirmasi pembayaran dan memastikan status booking Anda.
-                </p>
-
-                <div class="d-flex flex-wrap align-items-center gap-2">
-                    @if ($waKonfirmasiUrl)
-                        <a href="{{ $waKonfirmasiUrl }}"
-                           target="_blank"
-                           rel="noopener noreferrer"
-                           id="btn-hubungi-admin-wa"
-                           class="btn btn-success fw-bold px-4 py-2 d-inline-flex align-items-center gap-2 shadow-sm">
-                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                                <path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/>
-                            </svg>
-                            <span>HUBUNGI ADMIN VIA WHATSAPP</span>
-                        </a>
-                    @else
-                        <span class="badge bg-secondary">Nomor WhatsApp Admin belum diatur di Pengaturan.</span>
-                    @endif
-                    <span class="small text-secondary">
-                        *Menghubungi WhatsApp tidak otomatis mengubah status pembayaran menjadi lunas &amp; tidak menghentikan batas waktu 10 menit.
-                    </span>
-                </div>
-            </div>
-        @endif
-
-        {{-- Notifikasi Pelanggan Berdasarkan Status Verifikasi Admin --}}
-        @if ($booking->status === 'dikonfirmasi' || ($terverifikasi > 0 && $booking->status !== 'expired' && $booking->status !== 'ditolak'))
-            <div class="alert alert-success border-success d-flex justify-content-between align-items-center flex-wrap gap-2 mb-4">
-                <div>
-                    <div class="fw-bold">Pembayaran Anda telah berhasil diverifikasi. Booking lapangan Anda telah dikonfirmasi.</div>
-                    <div class="small">Jadwal Anda sudah terkunci. Tunjukkan kode booking <strong>{{ $booking->kode }}</strong> saat datang ke lapangan.</div>
-                </div>
-                @if ($waKonfirmasiUrl)
-                    <a href="{{ $waKonfirmasiUrl }}" target="_blank" rel="noopener noreferrer" class="btn btn-sm btn-outline-success fw-semibold">
-                        Chat Admin via WhatsApp
-                    </a>
-                @endif
-            </div>
-        @elseif ($booking->status === 'ditolak' || $booking->status === 'dibatalkan' || $booking->pembayaran->contains('status', 'ditolak'))
-            <div class="alert alert-danger border-danger mb-4">
-                <div class="fw-bold mb-1">Booking / Pembayaran Ditolak atau Dibatalkan</div>
-                <div class="small">
-                    {{ $booking->catatan_admin ?: ($booking->pembayaran->where('status', 'ditolak')->first()?->catatan ?: 'Bukti pembayaran tidak valid atau booking dibatalkan oleh admin. Silakan hubungi Admin melalui WhatsApp untuk informasi lebih lanjut.') }}
-                </div>
-                <div class="mt-2 d-flex flex-wrap gap-2">
-                    @if ($waKonfirmasiUrl)
-                        <a href="{{ $waKonfirmasiUrl }}" target="_blank" rel="noopener noreferrer" class="btn btn-sm btn-success fw-semibold">
-                            HUBUNGI ADMIN VIA WHATSAPP
-                        </a>
-                    @endif
-                    <a href="{{ route('jadwal', ['lapangan_id' => $booking->lapangan_id]) }}#form-booking" class="btn btn-sm btn-outline-danger fw-semibold">
-                        Booking Ulang
-                    </a>
-                </div>
-            </div>
-        @endif
-
+        {{-- 1. Kode Booking & Detail Pemesanan (Tampil Paling Atas) --}}
         <div class="admin-card mb-4">
             <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
                 <div>
@@ -184,7 +119,39 @@
             @endif
         </div>
 
-        {{-- Countdown 10 Menit untuk Booking Sementara --}}
+        {{-- Notifikasi Pelanggan Berdasarkan Status Verifikasi Admin --}}
+        @if ($booking->status === 'dikonfirmasi' || ($terverifikasi > 0 && $booking->status !== 'expired' && $booking->status !== 'ditolak'))
+            <div class="alert alert-success border-success d-flex justify-content-between align-items-center flex-wrap gap-2 mb-4">
+                <div>
+                    <div class="fw-bold">Pembayaran Anda telah berhasil diverifikasi. Booking lapangan Anda telah dikonfirmasi.</div>
+                    <div class="small">Jadwal Anda sudah terkunci. Tunjukkan kode booking <strong>{{ $booking->kode }}</strong> saat datang ke lapangan.</div>
+                </div>
+                @if ($waKonfirmasiUrl)
+                    <a href="{{ $waKonfirmasiUrl }}" target="_blank" rel="noopener noreferrer" class="btn btn-sm btn-outline-success fw-semibold">
+                        Chat Admin via WhatsApp
+                    </a>
+                @endif
+            </div>
+        @elseif ($booking->status === 'ditolak' || $booking->status === 'dibatalkan' || $booking->pembayaran->contains('status', 'ditolak'))
+            <div class="alert alert-danger border-danger mb-4">
+                <div class="fw-bold mb-1">Booking / Pembayaran Ditolak atau Dibatalkan</div>
+                <div class="small">
+                    {{ $booking->catatan_admin ?: ($booking->pembayaran->where('status', 'ditolak')->first()?->catatan ?: 'Bukti pembayaran tidak valid atau booking dibatalkan oleh admin. Silakan hubungi Admin melalui WhatsApp untuk informasi lebih lanjut.') }}
+                </div>
+                <div class="mt-2 d-flex flex-wrap gap-2">
+                    @if ($waKonfirmasiUrl)
+                        <a href="{{ $waKonfirmasiUrl }}" target="_blank" rel="noopener noreferrer" class="btn btn-sm btn-success fw-semibold">
+                            HUBUNGI ADMIN VIA WHATSAPP
+                        </a>
+                    @endif
+                    <a href="{{ route('jadwal', ['lapangan_id' => $booking->lapangan_id]) }}#form-booking" class="btn btn-sm btn-outline-danger fw-semibold">
+                        Booking Ulang
+                    </a>
+                </div>
+            </div>
+        @endif
+
+        {{-- 2. Countdown 10 Menit untuk Booking Sementara --}}
         @if ($booking->status === 'menunggu' && $booking->expires_at && ! $booking->isExpired())
             @php
                 $sisaDetikAwal = $booking->remainingSeconds();
@@ -239,6 +206,55 @@
             </div>
         </div>
 
+        {{-- 3. Transaksi Pembayaran (Langsung Tampil di Atas Sebelum Hubungi Admin) --}}
+        @if ($booking->statusBayar() === 'lunas')
+            <div class="alert alert-success mb-4">Pembayaran untuk booking ini sudah lunas dan terverifikasi.</div>
+        @elseif (in_array($booking->status, ['menunggu', 'dikonfirmasi'], true))
+            @php
+                $metodeAktif = old('metode', 'transfer_bank');
+                $kanalAktif = old('kanal');
+            @endphp
+
+            <form method="POST" action="{{ route('status.bukti') }}" enctype="multipart/form-data" class="admin-card mb-4" id="form-pembayaran">
+                @csrf
+                <input type="hidden" name="kode" value="{{ $booking->kode }}">
+                <input type="hidden" name="no_hp" value="{{ $booking->no_hp }}">
+                <h2 class="h5 fw-bold mb-1">Pembayaran</h2>
+                <p class="small text-secondary mb-3">Pilih metode pembayaran yang tersedia di bawah ini.</p>
+
+                @include('customer._metode-pembayaran', [
+                    'paymentChannels' => $paymentChannels,
+                    'fieldMetode' => 'metode',
+                    'fieldKanal' => 'kanal',
+                    'metodeAktif' => $metodeAktif,
+                    'kanalAktif' => $kanalAktif,
+                    'tunaiFallback' => 'Kirim konfirmasi di bawah ini, lalu tunjukkan kode booking '.$booking->kode.' ke meja kasir Kenji Arena saat melakukan pembayaran.',
+                ])
+
+                <div class="row g-3">
+                    <div class="col-md-4">
+                        <label class="form-label" for="jenis">Jenis Pembayaran</label>
+                        <select id="jenis" name="jenis" class="form-select" required>
+                            <option value="dp" @selected($jenisAwal === 'dp')>DP (50%)</option>
+                            <option value="lunas" @selected($jenisAwal === 'lunas')>Pelunasan</option>
+                        </select>
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label" for="jumlah">Jumlah (Rp)</label>
+                        <input type="text" id="jumlah" name="jumlah" class="form-control bg-light" value="{{ $jumlahAwal }}" data-dp="{{ $nominalDp }}" data-lunas="{{ $nominalLunas }}" readonly required>
+                        <div class="form-text text-secondary">Nominal dihitung otomatis oleh sistem dan tidak dapat diubah.</div>
+                    </div>
+                    <div class="col-md-4" id="grup-bukti">
+                        <label class="form-label" for="bukti">Bukti pembayaran (JPG/PNG/PDF, maks 4MB)</label>
+                        <input type="file" id="bukti" name="bukti" class="form-control" accept=".jpg,.jpeg,.png,.pdf" required>
+                    </div>
+                    <div class="col-12 text-end">
+                        <button class="btn btn-success px-4" id="btn-submit-pembayaran">Kirim Pembayaran</button>
+                    </div>
+                </div>
+            </form>
+        @endif
+
         @if ($booking->pembayaran->count())
             <div class="admin-card mb-4">
                 <h2 class="h5 fw-bold mb-3">Riwayat pembayaran</h2>
@@ -289,53 +305,59 @@
             </div>
         @endif
 
-        @if ($booking->statusBayar() === 'lunas')
-            <div class="alert alert-success">Pembayaran untuk booking ini sudah lunas dan terverifikasi.</div>
-        @elseif (in_array($booking->status, ['menunggu', 'dikonfirmasi'], true))
-            @php
-                $metodeAktif = old('metode', 'transfer_bank');
-                $kanalAktif = old('kanal');
-            @endphp
-
-            <form method="POST" action="{{ route('status.bukti') }}" enctype="multipart/form-data" class="admin-card" id="form-pembayaran">
-                @csrf
-                <input type="hidden" name="kode" value="{{ $booking->kode }}">
-                <input type="hidden" name="no_hp" value="{{ $booking->no_hp }}">
-                <h2 class="h5 fw-bold mb-1">Pembayaran</h2>
-                <p class="small text-secondary mb-3">Pilih metode pembayaran yang tersedia di bawah ini.</p>
-
-                @include('customer._metode-pembayaran', [
-                    'paymentChannels' => $paymentChannels,
-                    'fieldMetode' => 'metode',
-                    'fieldKanal' => 'kanal',
-                    'metodeAktif' => $metodeAktif,
-                    'kanalAktif' => $kanalAktif,
-                    'tunaiFallback' => 'Kirim konfirmasi di bawah ini, lalu tunjukkan kode booking '.$booking->kode.' ke meja kasir Kenji Arena saat melakukan pembayaran.',
-                ])
-
-                <div class="row g-3">
-                    <div class="col-md-4">
-                        <label class="form-label" for="jenis">Jenis Pembayaran</label>
-                        <select id="jenis" name="jenis" class="form-select" required>
-                            <option value="dp" @selected($jenisAwal === 'dp')>DP (50%)</option>
-                            <option value="lunas" @selected($jenisAwal === 'lunas')>Pelunasan</option>
-                        </select>
+        {{-- 4. Kartu Konfirmasi Booking & Hubungi Admin WhatsApp (Di Bawah Transaksi Pembayaran) --}}
+        @if ($booking->status === 'menunggu' && ! $booking->isExpired())
+            <div class="admin-card mb-4 border-2 border-primary" id="booking-wa-confirm-card" style="background: linear-gradient(135deg, #f8fbff 0%, #eef5ff 100%);">
+                <div class="d-flex justify-content-between align-items-start flex-wrap gap-2 mb-2">
+                    <div>
+                        <span class="badge bg-warning text-dark text-uppercase fw-bold mb-2">MENUNGGU KONFIRMASI ADMIN</span>
+                        <h2 class="h4 fw-bold text-dark mb-1">BOOKING BERHASIL DIBUAT!</h2>
                     </div>
-                    <div class="col-md-4">
-                        <label class="form-label" for="jumlah">Jumlah (Rp)</label>
-                        <input type="text" id="jumlah" name="jumlah" class="form-control bg-light" value="{{ $jumlahAwal }}" data-dp="{{ $nominalDp }}" data-lunas="{{ $nominalLunas }}" readonly required>
-                        <div class="form-text text-secondary">Nominal dihitung otomatis oleh sistem dan tidak dapat diubah.</div>
-                    </div>
-                    <div class="col-md-4" id="grup-bukti">
-                        <label class="form-label" for="bukti">Bukti pembayaran (JPG/PNG/PDF, maks 4MB)</label>
-                        <input type="file" id="bukti" name="bukti" class="form-control" accept=".jpg,.jpeg,.png,.pdf" required>
-                    </div>
-                    <div class="col-12 text-end">
-                        <button class="btn btn-success px-4" id="btn-submit-pembayaran">Kirim Pembayaran</button>
-                    </div>
+                    <span class="badge bg-primary-subtle text-primary border fs-6">{{ $booking->kode }}</span>
                 </div>
-            </form>
+                <p class="text-secondary mb-3">
+                    Terima kasih telah melakukan pemesanan di {{ $site->get('nama_brand', 'Kenji Arena') }}. Silakan hubungi Admin melalui WhatsApp untuk mengonfirmasi pembayaran dan memastikan status booking Anda.
+                </p>
+
+                <div class="d-flex flex-wrap align-items-center gap-2">
+                    @if ($waKonfirmasiUrl)
+                        <a href="{{ $waKonfirmasiUrl }}"
+                           target="_blank"
+                           rel="noopener noreferrer"
+                           id="btn-hubungi-admin-wa"
+                           class="btn btn-success fw-bold px-4 py-2 d-inline-flex align-items-center gap-2 shadow-sm">
+                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                <path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/>
+                            </svg>
+                            <span>HUBUNGI ADMIN VIA WHATSAPP</span>
+                        </a>
+                    @else
+                        <span class="badge bg-secondary">Nomor WhatsApp Admin belum diatur di Pengaturan.</span>
+                    @endif
+                    <span class="small text-secondary">
+                        *Menghubungi WhatsApp tidak otomatis mengubah status pembayaran menjadi lunas &amp; tidak menghentikan batas waktu 10 menit.
+                    </span>
+                </div>
+            </div>
         @endif
+
+        {{-- 5. Form Cek Status Booking Lain (Di Bawah) --}}
+        <form method="GET" action="{{ route('status') }}" class="admin-card">
+            <div class="small fw-semibold text-secondary mb-2">Cek Kode Booking Lainnya</div>
+            <div class="row g-3 align-items-end">
+                <div class="col-md-5">
+                    <label class="form-label" for="kode">Kode booking</label>
+                    <input type="text" id="kode" name="kode" class="form-control text-uppercase" value="{{ request('kode') }}" placeholder="KA-XXXXXX" required>
+                </div>
+                <div class="col-md-4">
+                    <label class="form-label" for="no_hp_cek">Nomor HP</label>
+                    <input type="text" id="no_hp_cek" name="no_hp" class="form-control" value="{{ request('no_hp', auth()->user()->phone ?? '') }}" required>
+                </div>
+                <div class="col-md-3">
+                    <button class="btn btn-success w-100">Cek Status</button>
+                </div>
+            </div>
+        </form>
     @endif
 </div>
 @endsection

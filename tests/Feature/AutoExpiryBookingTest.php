@@ -80,7 +80,14 @@ class AutoExpiryBookingTest extends TestCase
             ->assertSee('HUBUNGI ADMIN VIA WHATSAPP')
             ->assertSee('https://wa.me/6282283663064', false)
             ->assertSee('SISA WAKTU PEMBAYARAN')
-            ->assertSee($booking->expires_at->toIso8601String(), false);
+            ->assertSee($booking->expires_at->toIso8601String(), false)
+            ->assertSeeInOrder([
+                'Kode booking',
+                'SISA WAKTU PEMBAYARAN',
+                'id="form-pembayaran"',
+                'HUBUNGI ADMIN VIA WHATSAPP',
+                'Cek Kode Booking Lainnya',
+            ], false);
 
         // 4. Waktu berjalan 4 menit -> refresh halaman, countdown TIDAK kembali ke 10 menit (tetap berdasarkan DB)
         $expiresAtOriginal = $booking->expires_at->toIso8601String();
