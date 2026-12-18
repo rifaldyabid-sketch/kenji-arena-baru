@@ -47,7 +47,7 @@ class AppServiceProvider extends ServiceProvider
 
         View::composer('layouts.admin', function ($view) {
             $summary = Auth::check() && Auth::user()->isAdmin()
-                ? AdminNotificationService::summary()
+                ? AdminNotificationService::summary(12, Auth::user())
                 : [
                     'counts' => ['total' => 0, 'booking' => 0, 'pembayaran' => 0, 'event' => 0, 'chat' => 0],
                     'items' => [],

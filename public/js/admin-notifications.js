@@ -3,10 +3,13 @@
     if (!root) return;
 
     const endpoint = root.dataset.endpoint;
+    const readEndpoint = root.dataset.readEndpoint;
+    const csrfToken = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '';
     const bellBtn = document.getElementById('admin-notif-btn');
     const bellBadge = document.getElementById('admin-notif-badge');
     const listEl = document.getElementById('admin-notif-list');
     const countTotalEl = document.getElementById('admin-notif-total-label');
+    const markReadBtn = document.getElementById('admin-notif-mark-read');
     const chipBooking = document.getElementById('notif-chip-booking');
     const chipBayar = document.getElementById('notif-chip-pembayaran');
     const chipEvent = document.getElementById('notif-chip-event');
@@ -27,6 +30,21 @@
             .filter(Boolean)
     );
     let loggingOut = false;
+    let audioCtx = null;
+
+    function unlockAudio() {
+        try {
+            const AudioCtx = window.AudioContext || window.webkitAudioContext;
+            if (!AudioCtx) return;
+            if (!audioCtx) audioCtx = new AudioCtx();
+            if (audioCtx.state === 'suspended') {
+                audioCtx.resume().catch(function () {});
+            }
+        } catch (_) {}
+    }
+
+    document.addEventListener('pointerdown', unlockAudio, { once: true, passive: true });
+    document.addEventListener('keydown', unlockAudio, { once: true, passive: true });
 
     function fmtBadge(n) {
         const num = Number(n || 0);
@@ -53,6 +71,8 @@
         switch (type) {
             case 'booking':
                 return { cls: 'booking', icon: '&#128197;' };
+            case 'confirmed':
+                return { cls: 'confirmed', icon: '&#9989;' };
             case 'pembayaran':
                 return { cls: 'pembayaran', icon: '&#128179;' };
             case 'event':
@@ -67,18 +87,21 @@
         try {
             const AudioCtx = window.AudioContext || window.webkitAudioContext;
             if (!AudioCtx) return;
-            const ctx = new AudioCtx();
-            const osc = ctx.createOscillator();
-            const gain = ctx.createGain();
+            if (!audioCtx) audioCtx = new AudioCtx();
+            if (audioCtx.state === 'suspended') {
+                audioCtx.resume().catch(function () {});
+            }
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
             osc.type = 'sine';
-            osc.frequency.setValueAtTime(880, ctx.currentTime);
-            osc.frequency.exponentialRampToValueAtTime(1174.66, ctx.currentTime + 0.12);
-            gain.gain.setValueAtTime(0.06, ctx.currentTime);
-            gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.35);
+            osc.frequency.setValueAtTime(880, audioCtx.currentTime);
+            osc.frequency.exponentialRampToValueAtTime(1174.66, audioCtx.currentTime + 0.12);
+            gain.gain.setValueAtTime(0.06, audioCtx.currentTime);
+            gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.35);
             osc.connect(gain);
-            gain.connect(ctx.destination);
+            gain.connect(audioCtx.destination);
             osc.start();
-            osc.stop(ctx.currentTime + 0.36);
+            osc.stop(audioCtx.currentTime + 0.36);
         } catch (_) {}
     }
 
@@ -143,15 +166,22 @@
             setBadge(el, lapanganCounts[lapId] || 0);
         });
 
+        if (markReadBtn) {
+            markReadBtn.classList.toggle('d-none', Number(counts.unread_confirmed || 0) <= 0);
+        }
+
         if (countTotalEl) {
             countTotalEl.textContent = (counts.total || 0) > 0
-                ? counts.total + ' menunggu'
+                ? counts.total + ' masuk'
                 : 'Semua beres';
         }
         if (chipBooking) chipBooking.textContent = 'Booking: ' + (counts.booking || 0);
         if (chipBayar) chipBayar.textContent = 'Bayar: ' + (counts.pembayaran || 0);
         if (chipEvent) chipEvent.textContent = 'Event: ' + (counts.event || 0);
-        if (chipChat) chipChat.textContent = 'Chat: ' + (counts.chat || 0);
+        if (chipChat) {
+            chipChat.textContent = 'Chat: ' + (counts.chat || 0);
+            chipChat.classList.toggle('d-none', Number(counts.chat || 0) <= 0);
+        }
 
         if (!listEl) return;
 
@@ -159,7 +189,7 @@
             listEl.innerHTML =
                 '<div class="text-center text-secondary small py-4 px-3">' +
                     '<div class="fw-semibold text-dark mb-1">Tidak ada notifikasi masuk</div>' +
-                    '<div>Booking, pembayaran, event, dan chat sudah ditangani.</div>' +
+                    '<div>Booking, pembayaran, dan event sudah ditangani.</div>' +
                 '</div>';
             return;
         }
@@ -186,7 +216,9 @@
         if (document.hidden || loggingOut || !endpoint) return;
 
         try {
-            const res = await fetch(endpoint, {
+            const sep = endpoint.includes('?') ? '&' : '?';
+            const res = await fetch(endpoint + sep + '_t=' + Date.now(), {
+                cache: 'no-store',
                 headers: {
                     'Accept': 'application/json',
                     'X-Requested-With': 'XMLHttpRequest'
@@ -212,7 +244,34 @@
         } catch (_) {}
     }
 
-    const timer = window.setInterval(pollNotifications, 5000);
+    if (markReadBtn && readEndpoint) {
+        markReadBtn.addEventListener('click', async function (e) {
+            e.preventDefault();
+            e.stopPropagation();
+            try {
+                const res = await fetch(readEndpoint, {
+                    method: 'POST',
+                    cache: 'no-store',
+                    headers: {
+                        'Accept': 'application/json',
+                        'X-Requested-With': 'XMLHttpRequest',
+                        'X-CSRF-TOKEN': csrfToken
+                    }
+                });
+                if (!res.ok) return;
+                const data = await res.json();
+                renderDropdown(data);
+                const items = Array.isArray(data.items) ? data.items : [];
+                knownKeys = new Set(items.map(function (item) { return item.key; }).filter(Boolean));
+            } catch (_) {}
+        });
+    }
+
+    const timer = window.setInterval(pollNotifications, 3000);
+
+    window.addEventListener('focus', function () {
+        if (!loggingOut) pollNotifications();
+    });
 
     document.addEventListener('visibilitychange', function () {
         if (!document.hidden && !loggingOut) {

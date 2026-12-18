@@ -114,6 +114,7 @@
                     <div id="admin-notif-root"
                          class="dropdown"
                          data-endpoint="{{ route('admin.notifikasi.index') }}"
+                         data-read-endpoint="{{ route('admin.notifikasi.read') }}"
                          data-initial-keys="{{ implode(',', array_column($notifItems, 'key')) }}">
                         <button id="admin-notif-btn"
                                 type="button"
@@ -134,21 +135,33 @@
                         <div class="dropdown-menu dropdown-menu-end admin-notif-dropdown">
                             <div class="admin-notif-head d-flex align-items-center justify-content-between gap-2">
                                 <span class="fw-bold small">Notifikasi Masuk</span>
-                                <span id="admin-notif-total-label" class="badge bg-warning text-dark">
-                                    {{ ($notifCounts['total'] ?? 0) > 0 ? ($notifCounts['total'].' menunggu') : 'Semua beres' }}
-                                </span>
+                                <div class="d-flex align-items-center gap-1">
+                                    <button type="button"
+                                            id="admin-notif-mark-read"
+                                            class="btn btn-xs btn-outline-light py-0 px-2 {{ ($notifCounts['unread_confirmed'] ?? 0) > 0 ? '' : 'd-none' }}"
+                                            style="font-size:.68rem;"
+                                            title="Tandai booking terbayar sudah dibaca">
+                                        Tandai dibaca
+                                    </button>
+                                    <span id="admin-notif-total-label" class="badge bg-warning text-dark">
+                                        {{ ($notifCounts['total'] ?? 0) > 0 ? ($notifCounts['total'].' masuk') : 'Semua beres' }}
+                                    </span>
+                                </div>
                             </div>
                             <div class="admin-notif-chips">
                                 <a href="{{ route('admin.pemesanan.index', ['status' => 'menunggu']) }}" id="notif-chip-booking" class="admin-notif-chip text-decoration-none">Booking: {{ $notifCounts['booking'] ?? 0 }}</a>
                                 <a href="{{ route('admin.pemesanan.index', ['tab' => 'pembayaran', 'status_bayar' => 'menunggu']) }}" id="notif-chip-pembayaran" class="admin-notif-chip text-decoration-none">Bayar: {{ $notifCounts['pembayaran'] ?? 0 }}</a>
-                                <a href="{{ route('admin.event.index') }}" id="notif-chip-event" class="admin-notif-chip text-decoration-none">Event: {{ $notifCounts['event'] ?? 0 }}</a>
-                                <a href="{{ route('admin.chat.index') }}" id="notif-chip-chat" class="admin-notif-chip text-decoration-none">Chat: {{ $notifCounts['chat'] ?? 0 }}</a>
+                                @if ($isSuperAdminNav)
+                                    <a href="{{ route('admin.event.index') }}" id="notif-chip-event" class="admin-notif-chip text-decoration-none">Event: {{ $notifCounts['event'] ?? 0 }}</a>
+                                    <a href="{{ route('admin.chat.index') }}" id="notif-chip-chat" class="admin-notif-chip text-decoration-none {{ ($notifCounts['chat'] ?? 0) > 0 ? '' : 'd-none' }}">Chat: {{ $notifCounts['chat'] ?? 0 }}</a>
+                                @endif
                             </div>
                             <div id="admin-notif-list" class="admin-notif-list">
                                 @forelse ($notifItems as $item)
                                     @php
                                         $iconMap = [
                                             'booking' => '&#128197;',
+                                            'confirmed' => '&#9989;',
                                             'pembayaran' => '&#128179;',
                                             'event' => '&#127942;',
                                             'chat' => '&#128172;',
@@ -168,7 +181,7 @@
                                 @empty
                                     <div class="text-center text-secondary small py-4 px-3">
                                         <div class="fw-semibold text-dark mb-1">Tidak ada notifikasi masuk</div>
-                                        <div>Booking, pembayaran, event, dan chat sudah ditangani.</div>
+                                        <div>Booking, pembayaran, dan event sudah ditangani.</div>
                                     </div>
                                 @endforelse
                             </div>

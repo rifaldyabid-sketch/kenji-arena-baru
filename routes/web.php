@@ -96,6 +96,7 @@ Route::post('/reset-password', [AdminPasswordResetController::class, 'resetPassw
 Route::prefix('admin')->name('admin.')->middleware('admin')->group(function () {
     Route::get('/', [DashboardController::class, 'index'])->name('dashboard');
     Route::get('notifikasi', [NotificationController::class, 'index'])->name('notifikasi.index');
+    Route::post('notifikasi/baca', [NotificationController::class, 'markAsRead'])->name('notifikasi.read');
 
     Route::get('pemesanan', [BookingController::class, 'index'])->name('pemesanan.index');
     Route::post('pemesanan/{booking}/konfirmasi', [BookingController::class, 'konfirmasi'])->name('pemesanan.konfirmasi');

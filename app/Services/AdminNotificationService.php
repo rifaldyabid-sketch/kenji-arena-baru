@@ -7,64 +7,145 @@ use App\Models\ChatMessage;
 use App\Models\ChatThread;
 use App\Models\EventRegistration;
 use App\Models\Pembayaran;
+use App\Models\User;
 use App\Support\Fmt;
+use Carbon\Carbon;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
 
 class AdminNotificationService
 {
+    public static function seenAtCacheKey(User $user): string
+    {
+        return 'admin_notif_seen_at_'.$user->id;
+    }
+
+    public static function getSeenAtTimestamp(?User $user): int
+    {
+        if (! $user) {
+            return 0;
+        }
+
+        $cached = (int) Cache::get(self::seenAtCacheKey($user), 0);
+        $sess = app()->bound('session') ? (int) session('admin_notif_seen_at', 0) : 0;
+
+        return max($cached, $sess);
+    }
+
+    public static function markAsRead(?User $user): int
+    {
+        $ts = now()->timestamp;
+        if ($user) {
+            Cache::put(self::seenAtCacheKey($user), $ts, now()->addDays(30));
+        }
+        if (app()->bound('session')) {
+            session(['admin_notif_seen_at' => $ts]);
+        }
+
+        return $ts;
+    }
+
     /**
      * Kumpulkan notifikasi masuk secara real-time untuk Admin:
-     * booking menunggu, pembayaran menunggu, pendaftar event menunggu, dan pesan chat belum dibaca.
+     * booking baru (menunggu maupun yang baru terkonfirmasi/terbayar dan belum ditandai dibaca),
+     * pembayaran menunggu, pendaftar event menunggu, dan pesan chat belum dibaca.
      *
-     * @return array{counts: array{total: int, booking: int, pembayaran: int, event: int, chat: int}, items: array<int, array<string, mixed>>, latest_key: string}
+     * @return array{counts: array{total: int, booking: int, pembayaran: int, event: int, chat: int, unread_confirmed: int}, lapangan_counts: array<int|string, int>, items: array<int, array<string, mixed>>, latest_key: string}
      */
-    public static function summary(int $limit = 12): array
+    public static function summary(int $limit = 12, ?User $user = null): array
     {
         $counts = [
             'booking' => 0,
             'pembayaran' => 0,
             'event' => 0,
             'chat' => 0,
+            'unread_confirmed' => 0,
         ];
 
         $items = [];
+        $lapanganScopeId = ($user && $user->isOperationalAdmin()) ? ($user->assignedLapanganId() ?? -1) : null;
+        $allowNonFieldMenus = ! ($user && $user->isOperationalAdmin());
+        $seenAtTs = self::getSeenAtTimestamp($user);
+        $confirmedCutoff = $seenAtTs > 0
+            ? Carbon::createFromTimestamp($seenAtTs, config('app.timezone'))
+            : now()->subDays(7);
 
         if (Schema::hasTable('bookings')) {
             BookingService::expirePendingBookings(null, false);
-            $counts['booking'] = Booking::whereNull('langganan_id')->where('status', 'menunggu')->count();
 
-            $bookings = Booking::with('lapangan:id,nama')
-                ->whereNull('langganan_id')
+            $pendingBookingsQuery = Booking::whereNull('langganan_id')
                 ->where('status', 'menunggu')
-                ->latest()
-                ->limit(5)
+                ->when($lapanganScopeId !== null, fn ($q) => $q->where('lapangan_id', $lapanganScopeId));
+
+            $pendingCount = (int) (clone $pendingBookingsQuery)->count();
+
+            // Booking baru yang langsung terbayar DP/Lunas (otomatis Booked/dikonfirmasi) tetap memunculkan notifikasi
+            // sampai admin menandainya sudah dibaca agar lonceng notifikasi selalu terupdate setiap ada booking masuk.
+            $confirmedUnreadQuery = Booking::whereNull('langganan_id')
+                ->where('status', 'dikonfirmasi')
+                ->where('updated_at', '>', $confirmedCutoff)
+                ->when($lapanganScopeId !== null, fn ($q) => $q->where('lapangan_id', $lapanganScopeId));
+
+            $confirmedUnreadCount = (int) (clone $confirmedUnreadQuery)->count();
+
+            $counts['booking'] = $pendingCount + $confirmedUnreadCount;
+            $counts['unread_confirmed'] = $confirmedUnreadCount;
+
+            $pendingBookings = (clone $pendingBookingsQuery)
+                ->with('lapangan:id,nama')
+                ->latest('updated_at')
+                ->limit(6)
                 ->get();
 
-            foreach ($bookings as $booking) {
+            foreach ($pendingBookings as $booking) {
                 $lapangan = $booking->lapangan?->nama ?? 'Lapangan';
                 $jam = sprintf('%02d:00–%02d:00', $booking->jam_mulai, $booking->jam_selesai);
                 $items[] = [
-                    'key' => 'booking-'.$booking->id,
+                    'key' => 'booking-'.$booking->id.'-menunggu',
                     'type' => 'booking',
                     'label' => 'Booking',
                     'title' => 'Booking baru '.$booking->kode,
                     'subtitle' => "{$booking->nama_pelanggan} • {$lapangan} ({$jam})",
                     'time_ago' => $booking->created_at?->diffForHumans() ?? 'Baru saja',
-                    'timestamp' => $booking->created_at?->timestamp ?? 0,
+                    'timestamp' => $booking->updated_at?->timestamp ?? $booking->created_at?->timestamp ?? 0,
                     'url' => route('admin.pemesanan.index', ['lapangan_id' => $booking->lapangan_id, 'status_bayar' => 'menunggu']),
+                ];
+            }
+
+            $confirmedUnreadBookings = (clone $confirmedUnreadQuery)
+                ->with('lapangan:id,nama')
+                ->latest('updated_at')
+                ->limit(6)
+                ->get();
+
+            foreach ($confirmedUnreadBookings as $booking) {
+                $lapangan = $booking->lapangan?->nama ?? 'Lapangan';
+                $jam = sprintf('%02d:00–%02d:00', $booking->jam_mulai, $booking->jam_selesai);
+                $payLabel = $booking->payment_status ?: 'BOOKED';
+                $items[] = [
+                    'key' => 'booking-'.$booking->id.'-dikonfirmasi-'.strtolower((string) $payLabel),
+                    'type' => 'confirmed',
+                    'label' => 'Booked',
+                    'title' => 'Booking '.$booking->kode.' ('.$payLabel.')',
+                    'subtitle' => "{$booking->nama_pelanggan} • {$lapangan} ({$jam})",
+                    'time_ago' => $booking->updated_at?->diffForHumans() ?? 'Baru saja',
+                    'timestamp' => $booking->updated_at?->timestamp ?? $booking->created_at?->timestamp ?? 0,
+                    'url' => route('admin.pemesanan.index', ['lapangan_id' => $booking->lapangan_id]),
                 ];
             }
         }
 
         if (Schema::hasTable('pembayarans')) {
-            $counts['pembayaran'] = Pembayaran::where('status', 'menunggu')
-                ->whereHas('booking', fn ($q) => $q->whereNull('langganan_id'))
-                ->count();
+            $payQuery = Pembayaran::where('status', 'menunggu')
+                ->whereHas('booking', fn ($q) => $q
+                    ->whereNull('langganan_id')
+                    ->when($lapanganScopeId !== null, fn ($lq) => $lq->where('lapangan_id', $lapanganScopeId)));
 
-            $pembayarans = Pembayaran::with('booking:id,kode,nama_pelanggan,langganan_id,lapangan_id')
-                ->where('status', 'menunggu')
-                ->whereHas('booking', fn ($q) => $q->whereNull('langganan_id'))
+            $counts['pembayaran'] = (int) (clone $payQuery)->count();
+
+            $pembayarans = (clone $payQuery)
+                ->with('booking:id,kode,nama_pelanggan,langganan_id,lapangan_id')
                 ->latest()
                 ->limit(5)
                 ->get();
@@ -85,7 +166,7 @@ class AdminNotificationService
             }
         }
 
-        if (Schema::hasTable('event_registrations') && Schema::hasTable('events')) {
+        if ($allowNonFieldMenus && Schema::hasTable('event_registrations') && Schema::hasTable('events')) {
             $counts['event'] = EventRegistration::where('status', 'menunggu')->count();
 
             $registrations = EventRegistration::with('event:id,judul,slug')
@@ -111,7 +192,7 @@ class AdminNotificationService
             }
         }
 
-        if (Schema::hasTable('chat_threads') && Schema::hasTable('chat_messages')) {
+        if ($allowNonFieldMenus && Schema::hasTable('chat_threads') && Schema::hasTable('chat_messages')) {
             $counts['chat'] = ChatMessage::where('sender_role', 'pelanggan')
                 ->whereNull('dibaca_at')
                 ->whereNull('deleted_at')
@@ -168,6 +249,7 @@ class AdminNotificationService
         if (Schema::hasTable('bookings')) {
             $lapanganCounts = Booking::whereNull('langganan_id')
                 ->whereIn('status', ['menunggu', 'dikonfirmasi'])
+                ->when($lapanganScopeId !== null, fn ($q) => $q->where('lapangan_id', $lapanganScopeId))
                 ->selectRaw('lapangan_id, COUNT(*) as total')
                 ->groupBy('lapangan_id')
                 ->pluck('total', 'lapangan_id')

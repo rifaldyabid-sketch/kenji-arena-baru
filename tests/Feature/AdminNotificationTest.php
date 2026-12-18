@@ -187,4 +187,112 @@ class AdminNotificationTest extends TestCase
             ->assertOk()
             ->assertJsonPath('unread_count', 0);
     }
+
+    public function test_admin_bell_updates_for_new_and_paid_bookings_with_mark_read_and_field_scope(): void
+    {
+        $lap1 = Lapangan::create([
+            'nama' => 'Lapangan Utama',
+            'tarif_per_jam' => 100000,
+            'status' => 'aktif',
+        ]);
+        $lap2 = Lapangan::create([
+            'nama' => 'Lapangan 2',
+            'tarif_per_jam' => 100000,
+            'status' => 'aktif',
+        ]);
+
+        $superAdmin = User::create([
+            'name' => 'Super Admin Notif',
+            'email' => 'super.notif@kenjiarena.test',
+            'phone' => '081200001001',
+            'password' => 'admin12345',
+            'role' => User::ROLE_SUPER_ADMIN,
+        ]);
+        $admin1 = User::create([
+            'name' => 'Admin 1 Notif',
+            'email' => 'admin1.notif@kenjiarena.test',
+            'phone' => '081200001002',
+            'password' => 'admin12345',
+            'role' => User::ROLE_ADMIN_1,
+            'lapangan_id' => $lap1->id,
+        ]);
+        $admin2 = User::create([
+            'name' => 'Admin 2 Notif',
+            'email' => 'admin2.notif@kenjiarena.test',
+            'phone' => '081200001003',
+            'password' => 'admin12345',
+            'role' => User::ROLE_ADMIN_2,
+            'lapangan_id' => $lap2->id,
+        ]);
+
+        // Booking baru pada Lapangan 1 yang langsung dibayar lunas (status = dikonfirmasi / Booked)
+        $booking1 = Booking::create([
+            'kode' => 'KA-PAID01',
+            'lapangan_id' => $lap1->id,
+            'nama_pelanggan' => 'Andi Bayar',
+            'no_hp' => '081300001111',
+            'tanggal' => now()->addDay()->toDateString(),
+            'jam_mulai' => 9,
+            'jam_selesai' => 10,
+            'total' => 100000,
+            'status' => 'dikonfirmasi',
+            'booking_status' => 'BOOKED',
+            'payment_status' => 'LUNAS',
+        ]);
+
+        // Super Admin & Admin 1 langsung melihat notifikasi booking baru tersebut di lonceng, Admin 2 tidak (Lapangan 2 masih 0)
+        $this->actingAs($superAdmin)
+            ->getJson(route('admin.notifikasi.index'))
+            ->assertOk()
+            ->assertJsonPath('counts.booking', 1)
+            ->assertJsonPath('counts.unread_confirmed', 1)
+            ->assertJsonPath('counts.total', 1)
+            ->assertJsonPath('items.0.key', 'booking-'.$booking1->id.'-dikonfirmasi-lunas');
+
+        $this->actingAs($admin1)
+            ->getJson(route('admin.notifikasi.index'))
+            ->assertOk()
+            ->assertJsonPath('counts.total', 1);
+
+        $this->actingAs($admin2)
+            ->getJson(route('admin.notifikasi.index'))
+            ->assertOk()
+            ->assertJsonPath('counts.total', 0);
+
+        // Super Admin menandai sudah dibaca -> lonceng bersih
+        $this->travel(2)->seconds();
+        $this->actingAs($superAdmin)
+            ->postJson(route('admin.notifikasi.read'))
+            ->assertOk()
+            ->assertJsonPath('counts.unread_confirmed', 0)
+            ->assertJsonPath('counts.total', 0);
+
+        // Ada booking baru masuk lagi di Lapangan 2 -> Super Admin & Admin 2 langsung terupdate!
+        $this->travel(2)->seconds();
+        Booking::create([
+            'kode' => 'KA-NEWL2',
+            'lapangan_id' => $lap2->id,
+            'nama_pelanggan' => 'Budi Baru',
+            'no_hp' => '081300002222',
+            'tanggal' => now()->addDay()->toDateString(),
+            'jam_mulai' => 15,
+            'jam_selesai' => 16,
+            'total' => 100000,
+            'status' => 'menunggu',
+            'booking_status' => 'MENUNGGU',
+            'payment_status' => 'BELUM BAYAR',
+        ]);
+
+        $this->actingAs($superAdmin)
+            ->getJson(route('admin.notifikasi.index'))
+            ->assertOk()
+            ->assertJsonPath('counts.booking', 1)
+            ->assertJsonPath('counts.total', 1);
+
+        $this->actingAs($admin2)
+            ->getJson(route('admin.notifikasi.index'))
+            ->assertOk()
+            ->assertJsonPath('counts.booking', 1)
+            ->assertJsonPath('counts.total', 1);
+    }
 }
