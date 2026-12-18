@@ -82,9 +82,9 @@ class AutoExpiryBookingTest extends TestCase
             ->assertSee('SISA WAKTU PEMBAYARAN')
             ->assertSee($booking->expires_at->toIso8601String(), false)
             ->assertSeeInOrder([
-                'Kode booking',
-                'SISA WAKTU PEMBAYARAN',
                 'id="form-pembayaran"',
+                'Nama Pelanggan',
+                'SISA WAKTU PEMBAYARAN',
                 'HUBUNGI ADMIN VIA WHATSAPP',
                 'Cek Kode Booking Lainnya',
             ], false);
